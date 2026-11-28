@@ -108,3 +108,9 @@ Freeze approved TEST → complete P0 verification → prepare Production-targete
 ### Emulator verification — 29 November 2026 (IST)
 - Owner supplied Cloud Shell screenshot showing `MBA_V76_PRODUCTION_Rules_REVIEW.json: 40 assertions passed`, `MBA V7.6 EMULATOR CHECKS PASSED (synthetic data only)`, and exit code 0. Package verify.cjs runs TEST then Production sequentially, so aggregate success indicates both completed. Evidence is owner screenshot, not direct live Firebase inspection.
 - Expected permission_denied warnings accompany successful negative authorization tests. No live Rules publication evidenced. Next: compare live TEST rules against original export, back up current rules, publish TEST candidate only if unchanged, then perform real app cross-role smoke tests. Production main and live Rules remain untouched by assistant.
+
+### Live TEST rules readback — 29 November 2026 (IST)
+- Guarded publish command stopped before PUT because current TEST Rules differed from original backup (owner screenshot).
+- Owner exported current live TEST Rules as MBA_TEST_Current_Rules.json (47,920 bytes). Parsed and recursively compared against MBA_V76_TEST_Rules_REVIEW.json inside the original MBA_V76_Laptop_Ready.zip: exact JSON object equality, zero differences. Canonical SHA-256 (Python sorted keys, compact separators, ASCII default): a6e9c38ca99a8cac1ed07140887f0d5162882c0daf9a965f3847bfed6bab19f6.
+- Live TEST rules readback matches emulator-reviewed candidate. No redundant publish needed; timing/actor of previous publication unknown. No live rule write performed in this turn.
+- Next gate: real TEST app role/registration/score/PNG smoke checks; then compare fresh Production rules and verify backup before coordinated Production release. Production deployment not performed.
