@@ -129,3 +129,8 @@ Freeze approved TEST → complete P0 verification → prepare Production-targete
 ### Registration and payment smoke test — 29 November 2026
 - Owner reports successful completion of the requested Doubles registration test with mobile, paid amount, collector and Save confirmation. Recorded as owner-reported PASS; no independent screenshot or receipt reconciliation supplied in this turn.
 - Separate committee member add/edit/delete, delegated mobileRead grant/revoke, delegated scorer correction/deletion, viewer-only account restrictions and actual WhatsApp delivery remain unverified in live app.
+
+### Owner authorized production release — 29 November 2026
+- Owner reports registration/payment success and explicitly requests Production release now. Remaining live delegated role/committee/share checks are not independently verified; emulator suite passed.
+- Verified Production main still at original index blob 6e74090ebfa3597b720163286d961528a900b38c; backup matches; staged code has exact Production configuration and no TEST project reference. Reviewed TEST/Production rule candidates equal except TEST-only v2; live TEST export equals TEST candidate.
+- Final V7.6 labels staged at commit ee9ce22780e9f9d16546a14affa8ed1c07d5a224; main unchanged. Owner must run guarded Production-only Cloud Shell backup, baseline comparison, publish and readback; no direct Firebase access. After successful readback, promote staged app and smoke-test. No Production activation yet.
