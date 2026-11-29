@@ -1131,7 +1131,7 @@ const firebaseConfig={
  messagingSenderId:'872128319294',appId:'1:872128319294:web:768133f86c435054a0666f'
 };
 const fapp=initializeApp(firebaseConfig),auth=getAuth(fapp),db=getDatabase(fapp);
-const VERSION='3.7.2-consolidated-test-age-reentry-finance';
+const VERSION='7.6.1-test-review';
 const deep=x=>JSON.parse(JSON.stringify(x));
 const clean=s=>String(s??'').trim();
 const need=(v,msg)=>{if(!v)throw Error(msg)};
@@ -1269,8 +1269,8 @@ function mba761NormalRules(r){
  return {target:Number(v.target),winByTwo:Boolean(v.winByTwo),cutoff:v.cutoff==null||v.cutoff===''?null:Number(v.cutoff),winPoints:Number(v.winPoints),lossPoints:Number(v.lossPoints),bestOf:Number(v.bestOf)};
 }
 function mba761ScoreSignature(r){return JSON.stringify(mba761NormalRules(r))}
-function mba761ProtectHistory(t,categoryId=null){
- const affected=t.fixtures.filter(m=>!categoryId||m.categoryId===categoryId);
+function mba761ProtectHistory(t,categoryId=null,selection=null){
+ const affected=selection||t.fixtures.filter(m=>!categoryId||m.categoryId===categoryId);
  const records=affected.filter(m=>t.results?.[m.id]);
  need(!records.some(m=>t.results[m.id].mode==='live'),'Finish live scoring before changing rules.');
  need(!(mbaUmpire?.tournamentId===t.id&&affected.some(m=>m.id===mbaUmpire.matchId)),'Close Umpire Score before changing rules.');
@@ -1308,7 +1308,7 @@ function effectiveRules(t,cat,match=null){
  if(saved&&saved.mode!=='live'&&saved.scoreRules)return mba761NormalRules(saved.scoreRules);
  let rules={...t.rules,...(cat?.rules||{})};
  if(cat?.keralaNoCap===true)rules.cutoff=null;
- if(t?.keralaotsavam&&match){
+ if(match){
   const pack=t.keralaScoring||{};
   rules={...rules,...mbaKFlexNum(pack.roundRules?.[mbaKFlexRoundKey(t,match)]),...mbaKFlexNum(pack.matchRules?.[match.id])};
  }
@@ -1845,11 +1845,11 @@ async function op(fn){
  let committed=false,complete=false,summary=null,problem='',refreshFailed=false;
  try{fn();const scoringEdit=mba761RuleEditIds(previous,store);if(!scoringEdit.length&&can('teamsWrite'))store.playerLibrary=libraryNames();const patches=patchesForMutation(previous,store);
   if(!Object.keys(patches).length){render();return false}
-  summary=mba758MutationSummary(previous,store,patches);
+  summary=scoringEdit.length?{title:'Scoring Rules Saved!',rows:[['Tournament',active()?.name||''],['Completed scores','Preserved']],note:'New rules apply to future matches only.'}:mba758MutationSummary(previous,store,patches);
   writePending=true;notice='Saving to TEST Firebase…';
   mba756SaveDialog('pending','Saving…',summary.title+' — saving to TEST Firebase.');render();
   const changed=Object.entries(patches);
-  if(scoringEdit.length){
+  if(scoringEdit.length&&isSuper()){
    need(scoringEdit.length===1,'Save scoring rules for one tournament at a time.');
    const tid=scoringEdit[0],base='v3/tournaments/'+tid;
    need(changed.every(([path])=>path.startsWith(base+'/')),'Save unrelated changes separately.');
@@ -4490,13 +4490,27 @@ async function mba372FeeOverride(chargeId){
  if(!confirm('Change '+row.name+' fee to '+money(amount)+'? Existing receipts will remain.'))return;
  await set(ref(db,'v3/finance/'+active().id+'/overrides/'+chargeId),{fee:amount,reason:'Admin fee override',updatedBy:authUser.uid,updatedAt:Date.now()});
 }
+function mba761CommitteeFeeSeed(cfg,t){
+ const has=k=>Object.prototype.hasOwnProperty.call(cfg||{},k);
+ if(has('feePerPlayer')||has('feePerEntry'))return {};
+ const pair=t?.registrationFeePerPair,player=t?.registrationFeePerPlayer;
+ if(pair!=null&&pair!==''&&Number.isFinite(Number(pair))&&Number(pair)>=0&&Number(pair)<=100000000)return {feePerEntry:Number(pair)};
+ if(player!=null&&player!==''&&Number.isFinite(Number(player))&&Number(player)>=0&&Number(player)<=100000000)return {feePerPlayer:Number(player)};
+ throw Error('Set the tournament registration fee first (₹0 for a free event). No committee or payment data changed.');
+}
 async function mba372SaveCommittee(form){
  if(!can('feesWrite')||!editScope(active()?.id))throw Error('Fee manager + tournament-edit permission required.');
  const arr=[...new Set(String(new FormData(form).get('names')||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
  if(arr.length>75||arr.some(x=>x.length>100))throw Error('Maximum 75 committee names, each up to 100 characters.');
- const fee=finance.config?.feePerPlayer??active()?.registrationFeePerPlayer;
- if(fee==null)throw Error('Save the default tournament fee first (including ₹0 for a free tournament).');
- await update(ref(db,'v3/finance/'+active().id+'/config'),{feePerPlayer:Number(fee),committeeMembers:arr,updatedAt:Date.now(),updatedBy:authUser.uid});
+ const t=active(),cfg=ref(db,'v3/finance/'+t.id+'/config'),initial=(await get(cfg)).val()||{};
+ const seed=mba761CommitteeFeeSeed(initial,t),uid=authUser.uid,stamp=Date.now();
+ const tx=await runTransaction(cfg,current=>{
+  if(JSON.stringify(mba761Canonical(current))!==JSON.stringify(mba761Canonical(initial)))return undefined;
+  const next={...(current||{}),...seed,updatedAt:stamp,updatedBy:uid};
+  if(arr.length)next.committeeMembers=arr;else delete next.committeeMembers;
+  return next;
+ },{applyLocally:false});
+ need(tx.committed,'Fee or committee changed online. Refresh and retry.');
  notice='Committee names saved.';render();
 }
 async function mba372CorrectExpense(id,remove=false,fields=null){
@@ -6033,10 +6047,10 @@ function mbaKFlexScopeOptions(t){
  return {categories,rounds,matches};
 }
 function mbaKFlexPanel(t){
- if(!t?.keralaotsavam||!isSuper())return '';
+ if(!t||!isSuper())return '';
  const o=mbaKFlexScopeOptions(t),any=t.fixtures.length>0;
- return `<section class="card" id="mba-k-flex-card"><style>#mba-k-flex-card [hidden]{display:none!important}#mba-k-flex-card label,#mba-k-flex-card select,#mba-k-flex-card input{min-width:0}#mba-k-flex-card .mba-k-form{max-width:100%}</style><div class="section-head"><h2>🏸 Flexible Match Scoring · Keralaotsavam</h2></div>
- <p class="helper">Set any target (21, 30, 40, 50…); customize Singles/Doubles, a full round, or one match including the Final. Priority: Tournament → Category → Round → Match. Only unstarted games can be changed.</p>
+ return `<section class="card" id="mba-k-flex-card"><style>#mba-k-flex-card [hidden]{display:none!important}#mba-k-flex-card label,#mba-k-flex-card select,#mba-k-flex-card input{min-width:0}#mba-k-flex-card .mba-k-form{max-width:100%}</style><div class="section-head"><h2>🏸 Flexible Match Scoring</h2></div>
+ <p class="helper">Set any target (21, 30, 40, 50…); customize Singles/Doubles, a full round, or one match including the Final. Priority: Tournament → Category → Round → Match. Changes apply to unstarted games only; completed scores keep their original rules.</p>
  <form id="mba-k-flex-form" class="mba-k-form" data-tid="${esc(t.id)}">
  <label>Which matches should change?<select name="scope"><option value="match" ${any?'':'disabled'}>ONE Match (including Final)</option><option value="round" ${any?'':'disabled'}>Entire Round of one Category</option><option value="category" ${any?'':'selected'}>Category (Singles / Doubles)</option></select></label>
  <label data-flex-choice="category" hidden>Choose category<select name="category">${o.categories}</select></label>
@@ -6049,7 +6063,7 @@ function mbaKFlexPanel(t){
  <label>Change ends at point (0 = Off)<input name="switchAt" type="number" min="0" max="249" required></label></div>
  <p id="mba-k-flex-info" class="helper">Selected scoring rules appear here.</p>
  <div class="actions"><button type="submit" class="btn primary">Save Rules for Selection</button><button id="mba-k-flex-reset" type="button" class="btn">↺ Use Inherited Rules</button></div>
- <p class="helper">These buttons never clear players, scores, fixtures or completed results. Only Super Admin can change rules. Saved/live scores lock the affected selection; edit a future Match directly instead.</p>
+ <p class="helper">These buttons never clear players, scores, fixtures or completed results. Only Super Admin can change rules. Live scoring locks the affected selection. Completed matches retain their original scoring rules.</p>
  </form></section>`;
 }
 const mbaKFlexPreviousFixtureView=fixtureView;
@@ -6063,7 +6077,7 @@ function mbaKFlexInputState(f){
  f.elements.cutoff.disabled=noCap;f.elements.cutoff.required=!noCap;
 }
 function mbaKFlexHydrate(f){
- if(!f)return;const t=active();if(!t?.keralaotsavam||t.id!==f.dataset.tid)return;
+ if(!f)return;const t=active();if(!t||t.id!==f.dataset.tid)return;
  const {scope,key}=mbaKFlexFormContext(f);
  for(const label of f.querySelectorAll('[data-flex-choice]'))label.hidden=label.dataset.flexChoice!==scope;
  const info=f.querySelector('#mba-k-flex-info'),save=f.querySelector('button[type=submit]'),reset=f.querySelector('#mba-k-flex-reset');
@@ -6077,11 +6091,11 @@ function mbaKFlexHydrate(f){
   mbaKFlexInputState(f);
   const started=ctx.affected.filter(m=>!!t.results?.[m.id]);
   const activeHere=mbaUmpire?.tournamentId===t.id&&ctx.affected.some(m=>m.id===mbaUmpire.matchId);
-  const locked=!!(started.length||activeHere);
+  const locked=!!(started.some(m=>t.results[m.id].mode==='live')||activeHere||(started.length&&started.length===ctx.affected.length));
   if(save)save.disabled=locked||writePending;
   if(reset)reset.disabled=locked||writePending;
   if(info)info.textContent=locked?`🔒 ${started.length} game(s) already have a live/final score; these rules are LOCKED. For a future Final, choose ONE unplayed match.`:
-   `✅ ${ctx.affected.length} match(es) affected. Target ${rule.target}, cap ${rule.cutoff??'none'}, win-by-2 ${rule.winByTwo?'On':'Off'}, change ends ${point||'Off'}.`;
+   `✅ ${ctx.affected.length-started.length} future match(es); ${started.length} completed protected. Target ${rule.target}, cap ${rule.cutoff??'none'}, win-by-2 ${rule.winByTwo?'On':'Off'}, change ends ${point||'Off'}.`;
  }catch(err){if(info)info.textContent='Choose a valid category/round/match: '+errText(err);if(save)save.disabled=true;if(reset)reset.disabled=true;}
 }
 const mbaKFlexPreviousRender=render;
@@ -6102,10 +6116,10 @@ function mbaKFlexReadInput(f){
  return entry;
 }
 function mbaKFlexGuard(t,scope,key){
- if(!t.keralaotsavam)throw Error('Only Keralaotsavam tournaments can use this feature.');
  const ctx=mbaKFlexEligible(t,scope,key);
  if(!ctx.c)throw Error('Category was removed. Refresh.');
- if(ctx.affected.some(m=>Object.prototype.hasOwnProperty.call(t.results||{},m.id)))throw Error('This selection contains a LIVE or completed match. Choose an unstarted match instead.');
+ if(ctx.affected.some(m=>t.results?.[m.id]?.mode==='live'))throw Error('Finish live scoring first.');
+ if(ctx.affected.length&&ctx.affected.every(m=>t.results?.[m.id]))throw Error('Choose a selection containing an unstarted match.');
  if(mbaUmpire?.tournamentId===t.id&&ctx.affected.some(m=>m.id===mbaUmpire.matchId))throw Error('Close the active Umpire Score first; rules are locked while scoring.');
  return ctx;
 }
@@ -6114,17 +6128,21 @@ async function mbaKFlexSave(f,reset=false){
  const tid=f.dataset.tid,{scope,key}=mbaKFlexFormContext(f);
  if(active()?.id!==tid)throw Error('Selected tournament changed; reopen the form.');
  const newRule=reset?null:mbaKFlexReadInput(f);
- const prior=(await mbaV4Fresh(tid)).t;
+ const initial=await mbaV4Fresh(tid),prior=initial.t;
  const ctx=mbaKFlexGuard(prior,scope,key);
- const count=ctx.affected.length;
+ const count=ctx.affected.filter(m=>!prior.results?.[m.id]).length;
  const where=scope==='category'?ctx.c.name:scope==='round'?ctx.c.name+' · selected round':ctx.c.name+' · one match';
  const action=reset?'Remove this override and use inherited rules':'Set '+newRule.target+' points'+(newRule.noCap?' with NO CAP':' with cap '+newRule.cutoff);
  if(!confirm(`${action} for ${where}?\n\n${count} unstarted match(es) affected.\nSaved scores and fixtures will remain untouched.`))return;
  // Fresh read after confirmation: refuse to change any match that began while form was open.
- const checked=(await mbaV4Fresh(tid)).t;
+ const fresh=await mbaV4Fresh(tid),checked=fresh.t;
+ const baseline=JSON.stringify(mba761Canonical(initial.raw));
+ need(JSON.stringify(mba761Canonical(fresh.raw))===baseline,'Tournament changed online. Refresh and retry.');
  const scopeCtx=mbaKFlexGuard(checked,scope,key);
  if(scopeCtx.affected.map(m=>m.id).join('|')!==ctx.affected.map(m=>m.id).join('|'))throw Error('The draw changed online. Refresh before saving rules.');
  const base=`v3/tournaments/${tid}`,patch={};
+ const historical=scopeCtx.affected.filter(m=>checked.results?.[m.id]);
+ for(const m of historical){const result=checked.results[m.id],rules=mba761NormalRules(effectiveRules(checked,lookup(checked,m.categoryId),m));validateResult(result,rules);if(!result.scoreRules)patch[`${base}/results/${m.id}/scoreRules`]=rules;}
  if(scope==='category'){
   const cat=scopeCtx.c;
   if(reset){const kept=Object.fromEntries(Object.entries(cat.rules||{}).filter(([k])=>!['target','winByTwo','cutoff'].includes(k)));patch[`${base}/categories/${cat.id}/rules`]=Object.keys(kept).length?kept:null;patch[`${base}/categories/${cat.id}/keralaNoCap`]=null;patch[`${base}/categories/${cat.id}/keralaSwitchPoint`]=null;}
@@ -6140,8 +6158,20 @@ async function mbaKFlexSave(f,reset=false){
   patch[`${base}/meta/keralaScoring/matchRules/${key}`]=newRule;
  }
  writePending=true;
- try{await update(ref(db),patch)}finally{writePending=false}
- notice=reset?'Keralaotsavam inherited scoring restored.':'Keralaotsavam custom scoring saved for '+where+'.';
+ try{
+  const tx=await runTransaction(ref(db,base),current=>{
+   if(!current||JSON.stringify(mba761Canonical(current))!==baseline)return undefined;
+   const next=deep(current);
+   for(const [path,value] of Object.entries(patch)){
+    const parts=path.slice(base.length+1).split('/');let target=next;
+    for(const key of parts.slice(0,-1)){if(!target[key]||typeof target[key]!=='object')target[key]={};target=target[key];}
+    if(value==null)delete target[parts.at(-1)];else target[parts.at(-1)]=value;
+   }
+   return next;
+  },{applyLocally:false});
+  need(tx.committed,'Tournament changed on another device. No scoring rules overwritten.');
+ }finally{writePending=false}
+ notice=reset?'Inherited scoring restored.':'Custom scoring saved for '+where+'.';
  // Refresh the current authoritative TEST data; never replace other match results with a stale local snapshot.
  const full=await get(ref(db,'v3/tournaments'));
  setCloud(full.val());
@@ -7485,8 +7515,14 @@ async function mbaV752SaveMember(tid,kind,old,name){
  const latest=(await get(cfg)).val()||{};
  if(JSON.stringify(latest.committeeMembers||[])!==JSON.stringify(current.committeeMembers||[]))throw Error('Committee changed. Refresh and retry.');
  const data={committeeMembers:next.length?next:null,updatedAt:Date.now(),updatedBy:authUser.uid};
- const fee=latest.feePerPlayer??t.registrationFeePerPlayer;if(fee!=null)data.feePerPlayer=Number(fee);
- await update(cfg,data);
+ Object.assign(data,mba761CommitteeFeeSeed(latest,t));
+ const baseline=JSON.stringify(mba761Canonical(latest));
+ const tx=await runTransaction(cfg,current=>{
+  if(JSON.stringify(mba761Canonical(current))!==baseline)return undefined;
+  const merged={...(current||{}),...data};if(data.committeeMembers===null)delete merged.committeeMembers;
+  return merged;
+ },{applyLocally:false});
+ need(tx.committed,'Fee or committee changed online. Refresh and retry.');
  if(active()?.id===tid){finance.config={...latest,...data};notice='Committee member '+(kind==='delete'?'deleted':'saved')+'.';render();}
  mba756SaveDialog('success',kind==='delete'?'Committee Member Removed!':'Committee Member Successfully Saved!','Committee changes saved to Firebase.',[['Tournament',t.name],['Member',kind==='delete'?old:name]],null,'Previous receipts are retained.');
  return true;
