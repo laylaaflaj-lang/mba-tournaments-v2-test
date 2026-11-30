@@ -2572,7 +2572,7 @@ function reportData(t,kind,catId='all',groupId='all'){
  if(kind==='team-overall'){return {head:['Rank','Team','Played','Won','Lost','Points'],rows:mbaTeamOverallData(t).map((r,i)=>[String(i+1),r.name,String(r.p),String(r.w),String(r.l),String(r.pts)])}}
  if(kind==='standings'){
   const hasGroups=cats.some(c=>c.groups?.length);
-  for(const c of cats){const members=standings(t,c.id).filter(r=>{const e=c.entrants.find(e=>e.id===r.id);return hasGroup(c,e)});
+  for(const c of cats.filter(c=>['league','combined'].includes(effectiveFormat(t,c)))){const members=standings(t,c.id).filter(r=>{const e=c.entrants.find(e=>e.id===r.id);return hasGroup(c,e)});
    for(const r of members){const e=c.entrants.find(e=>e.id===r.id);const name=groupLabel(c,e?.groupId);
     rows.push([c.name,...(hasGroups?[name]:[]),r.name,String(r.p),String(r.w),String(r.l),String(r.pts)]);
    }
@@ -2603,7 +2603,7 @@ function printSheets(t,kind,catId='all',groupId='all'){
  const pages=[],max=orientation==='portrait'?24:15;let batch=[],h=0;
  for(const row of rows){const rh=rowHeight(row);if(batch.length&&(h+rh>usableH||batch.length>=max)){pages.push(batch);batch=[];h=0}batch.push(row);h+=rh}
  if(batch.length||!pages.length)pages.push(batch);
- return pages.map((chunk,n)=>`<article class="print-sheet ${orientation}" style="--p-font:${size}px"><div class="print-head"><div><strong>MBA TOURNAMENTS</strong><h2>${esc(t.name)}</h2><p>📅 ${esc(dateShow(t.date))} · ${esc(kind.toUpperCase())}${catId==='all'?'':' · '+esc(lookup(t,catId)?.name||'')}</p></div><span class="print-mark">${esc(orientation==='portrait'?'A4 PORTRAIT':'A4 LANDSCAPE')}</span></div><div class="print-body"><table class="print-table"><colgroup>${pct.map(w=>`<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${chunk.map(row=>`<tr>${row.map((cell,j)=>`<td class="${head[j]==='Match / Players'||head[j]==='Players'||head[j]==='WINNER'?'print-main':''}">${esc(cell)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}">No records</td></tr>`}</tbody></table></div><div class="print-foot"><span>${esc(t.name)} · ${esc(dateShow(t.date))}</span><span>Page ${n+1} / ${pages.length}</span></div></article>`).join('');
+ return pages.map((chunk,n)=>`<article class="print-sheet ${orientation}" style="--p-font:${size}px"><div class="print-head"><div><strong>MBA TOURNAMENTS</strong><h2>${esc(t.name)}</h2><p>📅 ${esc(dateShow(t.date))} · ${esc(kind.toUpperCase())}${catId==='all'?'':' · '+esc(lookup(t,catId)?.name||'')}</p></div><span class="print-mark">${esc(orientation==='portrait'?'A4 PORTRAIT':'A4 LANDSCAPE')}</span></div><div class="print-body"><table class="print-table"><colgroup>${pct.map(w=>`<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${chunk.map(row=>`<tr>${row.map((cell,j)=>`<td class="${head[j]==='Match / Players'||head[j]==='Players'||head[j]==='WINNER'?'print-main':''}">${esc(cell)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}">No records</td></tr>`}</tbody></table></div><div class="print-foot"><span>App created by Usthad · ${esc(t.name)} · ${esc(dateShow(t.date))}</span><span>Page ${n+1} / ${pages.length}</span></div></article>`).join('');
 }
 
 function printView(t){
@@ -3187,7 +3187,7 @@ function mbaV34RasterSection(target){
 
 const mbaExportScriptReady=()=>true;
 function mbaShareMenu(){
- return `<details class="mba-share-menu noprint"><summary>↗ Share</summary><div class="mba-share-choices"><button type="button" data-mba-export="pdf">📄 PDF</button><button type="button" data-mba-export="png">🖼 PNG</button><button type="button" data-mba-export="whatsapp">🟢 WhatsApp</button><button type="button" data-mba-export="link">🔗 Copy Link</button></div></details>`;
+ return `<details class="mba-share-menu noprint"><summary>↗ Share</summary><div class="mba-share-choices"><button type="button" data-mba-export="pdf">📄 PDF</button><button type="button" data-mba-export="png">🖼 PNG</button><button type="button" data-mba-export="whatsapp">🟢 Share PDF</button><button type="button" data-mba-export="whatsapp-image">🖼 Share Image</button><button type="button" data-mba-export="link">🔗 Copy Link</button></div></details>`;
 }
 function mbaEnhanceShares(){
  if(!authUser||!canPrint()||page==='access')return;
@@ -3297,9 +3297,15 @@ async function mbaCaptureReport(target){
   const {head,rows}=reportData(t,page,'all','all');
   return mbaV34RasterReport(head,rows,t.name,page.toUpperCase()+' · '+dateShow(t.date));
  }
+ if(page==='registration'&&target.dataset.mba763Committee==='yes'){
+  const names=mba372Committee(),totals=new Map();if(canFullFinance())for(const r of receipts()){const name=String(r.receivedBy||'Not specified').trim();totals.set(name,(totals.get(name)||0)+mba372Signed(r));}
+  const rows=[...new Set([...names,...totals.keys()])].map(name=>canFullFinance()?[name,names.includes(name)?'Active':'Historical',money(totals.get(name)||0)]:[name,'Active']);
+  return mbaV34RasterReport(canFullFinance()?['Collector','Status','Net Collection']:['Committee Member','Status'],rows,t.name,'Committee summary · '+dateShow(t.date));
+ }
  if(page==='registration'&&target.querySelector('.mba-v74-entry')){
-  const rows=t.categories.flatMap(c=>c.entrants.filter(mba372EntryActive).map(e=>[c.name,entryLabel(t,c,e.id),e.clubName||'—']));
-  return mbaV34RasterReport(['Category','Players','Club'],rows,t.name,'Registration list · '+dateShow(t.date));
+  const selected=document.getElementById('mba-v7-category')?.value;const cats=t.categories.filter(c=>!selected||c.id===selected);const pay=canSeePayments();
+  const rows=cats.flatMap(c=>c.entrants.filter(mba372EntryActive).map(e=>{const p=pay?mbaV751PayInfo(t,c,e):null;return [c.name,entryLabel(t,c,e.id),e.clubName||'—',...(pay?[p?money(p.fee):'—',p?money(p.paid):'—',p?money(Math.max(0,p.fee-p.paid)):'—']:[])];}));
+  return mbaV34RasterReport(['Category','Players','Club',...(pay?['Fee','Paid','Balance']:[])],rows,t.name,'Registration list · '+dateShow(t.date));
  }
  return mbaV34RasterSection(target);
 }
@@ -3344,14 +3350,15 @@ async function mbaExportClicked(button){
  const target=button.closest('.mba-share-menu')?.closest('[data-mba-share-target]');if(!target)throw Error('Report section not found.');
  mbaShareBusy=true;const old=button.textContent;button.disabled=true;button.textContent='Creating file…';
  try{const t=active(),m=t?.fixtures.find(x=>x.id===target.closest('[data-mba763-match]')?.dataset.mba763Match),r=m&&t.results[m.id];
-  if(kind==='png'&&m&&r&&r.mode!=='live'&&scoreWinner(r,effectiveRules(t,lookup(t,m.categoryId),m))){const file=new File([await mbaCanvasBlob(mba759Canvas('score',mba758ScoreRows(t,m,r)))],mbaFileStem(t.name)+'-Score.png',{type:'image/png'});await mbaV374DownloadFiles([file]);return;}
+  if(['png','whatsapp-image'].includes(kind)&&m&&r&&r.mode!=='live'&&scoreWinner(r,effectiveRules(t,lookup(t,m.categoryId),m))){const file=new File([await mbaCanvasBlob(mba759Canvas('score',mba758ScoreRows(t,m,r)))],mbaFileStem(t.name)+'-Score.png',{type:'image/png'});if(kind==='whatsapp-image'&&navigator.canShare?.({files:[file]})&&navigator.share){try{await navigator.share({files:[file],title:'MBA Tournaments'});return}catch(err){if(err.name==='AbortError')return;}}await mbaV374DownloadFiles([file]);return;}
   const canvases=await mbaCaptureReport(target);if(!canvases.length)throw Error('No data to export');
   const orient=mbaPrintPaper(),base=mbaFileStem(active()?.name||'MBA-Tournaments');let files=[];
-  if(kind==='png'){for(let i=0;i<canvases.length;i++)files.push(new File([await mbaCanvasBlob(canvases[i])],base+'-A4-'+(i+1)+'.png',{type:'image/png'}));}
+  if(['png','whatsapp-image'].includes(kind)){for(let i=0;i<canvases.length;i++)files.push(new File([await mbaCanvasBlob(canvases[i])],base+'-A4-'+(i+1)+'.png',{type:'image/png'}));}
   else files=[new File([mbaPdfFromCanvases(canvases,orient)],base+'-Report.pdf',{type:'application/pdf'})];
-  if(kind==='whatsapp'&&navigator.canShare?.({files})&&navigator.share){try{await navigator.share({files,title:'MBA Tournaments'});return}catch(err){if(err.name==='AbortError')return;console.warn('Android share failed:',err)}}
+  if(['whatsapp','whatsapp-image'].includes(kind)&&navigator.canShare?.({files})&&navigator.share){try{await navigator.share({files,title:'MBA Tournaments'});return}catch(err){if(err.name==='AbortError')return;console.warn('Android share failed:',err)}}
   await mbaV374DownloadFiles(files);
   if(kind==='whatsapp')alert('PDF saved to Downloads. Open WhatsApp and attach the PDF from Downloads.');
+  else if(kind==='whatsapp-image')alert('Image file(s) saved. Attach the PNG in WhatsApp; multiple pages may be saved as a ZIP.');
   else alert(files.length===1?'File saved to Downloads.':'A4 image pages saved to Downloads.');
  }finally{button.disabled=false;button.textContent=old;mbaShareBusy=false}
 }
@@ -7559,7 +7566,7 @@ function mbaV752CommitteePanel(t){
  if(showTotals)for(const r of receipts()){const n=String(r.receivedBy||'Not specified').trim();totals.set(n,(totals.get(n)||0)+mba372Signed(r));}
  const rows=names.map(n=>'<li class="mba-v74-entry"><div class="mba-v74-row-heading"><b>'+esc(n)+'</b>'+(showTotals?'<strong>'+esc(money(totals.get(n)||0))+'</strong>':'')+'</div>'+(editable?'<form data-mba752-member="edit" data-tid="'+esc(t.id)+'" data-old="'+esc(n)+'" class="sub-form"><label class="field">Edit name<input name="member" value="'+esc(n)+'" required maxlength="100"></label><div class="actions"><button type="submit" class="btn primary">Save</button><button type="button" class="btn danger-outline" data-mba752-remove="'+esc(n)+'" data-tid="'+esc(t.id)+'">Delete</button></div></form>':'')+'</li>').join('');
  const history=[...totals].filter(([n])=>!names.includes(n)).map(([n,v])=>'<li>'+esc(n)+' · '+esc(money(v))+'</li>').join('');
- return '<section class="card"><h2>Committee Members · '+esc(t.name)+'</h2>'+(showTotals?'<small>Net registration money collected</small>':'')+(editable?'<form class="sub-form" data-mba752-member="add" data-tid="'+esc(t.id)+'"><label class="field">Committee member name<input name="member" required maxlength="100" autocomplete="off" placeholder="Enter name"></label><button type="submit" class="btn primary">Save Member</button></form>':'')+'<div class="mba-v73-list"><div class="mba-v73-list-head"><strong>Saved Members</strong><span>'+names.length+' saved</span></div><ol class="mba-v73-rows">'+(rows||'<li>No members yet.</li>')+'</ol></div>'+(history?'<details><summary>Historical collectors</summary><ul>'+history+'</ul></details>':'')+'</section>';
+ return '<section class="card" data-mba763-committee="yes"><h2>Committee Members · '+esc(t.name)+'</h2>'+(showTotals?'<small>Net registration money collected</small>':'')+(editable?'<form class="sub-form" data-mba752-member="add" data-tid="'+esc(t.id)+'"><label class="field">Committee member name<input name="member" required maxlength="100" autocomplete="off" placeholder="Enter name"></label><button type="submit" class="btn primary">Save Member</button></form>':'')+'<div class="mba-v73-list"><div class="mba-v73-list-head"><strong>Saved Members</strong><span>'+names.length+' saved</span></div><ol class="mba-v73-rows">'+(rows||'<li>No members yet.</li>')+'</ol></div>'+(history?'<details><summary>Historical collectors</summary><ul>'+history+'</ul></details>':'')+'</section>';
 }
 async function mbaV752SaveMember(tid,kind,old,name){
  const t=active();if(!t||t.id!==tid||!can('feesWrite')||!editScope(tid))throw Error('Fee manager permission required.');
