@@ -1620,7 +1620,7 @@ function remember(){
 } // Only the selected tournament ID is saved locally, never financial data.
 /* V3 uses normalized Firebase paths. Viewer data and private financial records never share a readable ancestor. */
 const permissionsList=[
- ['scoresWrite','Umpire Scoring — create match score'],['umpireEdit','Umpire — correct saved score'],['umpireDelete','Umpire — delete saved score'],['umpireJump','Umpire — Allow Score Jump (multiple points)'],
+ ['scoresWrite','Umpire Scoring — create match score'],['umpireEdit','Umpire — correct saved score'],['umpireDelete','Umpire — delete saved score'],['umpireJump','Umpire — Allow Score Jump (multiple points)'],['umpireMultiUndo','Umpire — Allow Repeated Undo'],
  ['teamsWrite','Add / edit teams and players'],
  ['categoriesWrite','Manage categories, entries and groups'],
  ['fixturesWrite','Generate and edit league / knockout fixtures'],
@@ -2024,13 +2024,13 @@ function accessView(){if(!isSuper())return card('User Roles','<p>Only Super Admi
  <label class="choice"><input name="liveFixturesRead" type="checkbox" ${existing.permissions?.liveFixturesRead===true?'checked':''}> Live View — Show Fixtures / Upcoming Matches (read only)</label>
  ${request?'<p class="helper">Requested role: '+esc(mbaV372RoleLabels[mba762RequestedRole(request)]||'Access')+'. Review permissions and select the tournament before approval.</p>':''}
  <label class="field"><span>🖨 A4 Print / Print Center — Show or Hide for this user</span><select name="printAccess"><option value="hide" ${existing.permissions?.printView===true?'':'selected'}>HIDE — default (no print menu)</option><option value="show" ${existing.permissions?.printView===true?'selected':''}>SHOW — allow printing</option></select><small class="helper">This affects only this user's print buttons and menu. Super Admin always has Print access. Viewers cannot access private data through printing.</small></label>
- <div class="checklist"><details class="mba-perm-group mba-perm-collapsible" open><summary>🏸 Scoring</summary><div class="mba-perm-options">${permissionsList.filter(([key])=>['scoresWrite','umpireEdit','umpireDelete','umpireJump'].includes(key)).map(([key,label])=>`<label class="choice"><input name="perm" type="checkbox" value="${esc(key)}" ${existing.permissions?.[key]?'checked':''}> ${esc(label)}</label>`).join('')}</div></details><details class="mba-perm-group mba-perm-collapsible" open><summary>🏆 Tournaments & Teams</summary><div class="mba-perm-options">${permissionsList.filter(([key])=>['teamsWrite','categoriesWrite','fixturesWrite','settingsWrite','tournamentWrite'].includes(key)).map(([key,label])=>`<label class="choice"><input name="perm" type="checkbox" value="${esc(key)}" ${existing.permissions?.[key]?'checked':''}> ${esc(label)}</label>`).join('')}</div></details><details class="mba-perm-group mba-perm-collapsible" open><summary>💰 Finance</summary><div class="mba-perm-options">${permissionsList.filter(([key])=>['paymentsRead','paymentsWrite','financeRead','financeWrite','feesWrite','financeDashboardRead'].includes(key)).map(([key,label])=>`<label class="choice"><input name="perm" type="checkbox" value="${esc(key)}" ${existing.permissions?.[key]?'checked':''}> ${esc(label)}</label>`).join('')}</div></details><details class="mba-perm-group mba-perm-collapsible" open><summary>🛡 User Management</summary><div class="mba-perm-options">${permissionsList.filter(([key])=>['mobileRead','usersWrite'].includes(key)).map(([key,label])=>`<label class="choice"><input name="perm" type="checkbox" value="${esc(key)}" ${existing.permissions?.[key]?'checked':''}> ${esc(label)}</label>`).join('')}</div></details></div>
+ <div class="checklist"><details class="mba-perm-group mba-perm-collapsible" open><summary>🏸 Scoring</summary><div class="mba-perm-options">${permissionsList.filter(([key])=>['scoresWrite','umpireEdit','umpireDelete','umpireJump','umpireMultiUndo'].includes(key)).map(([key,label])=>`<label class="choice"><input name="perm" type="checkbox" value="${esc(key)}" ${existing.permissions?.[key]?'checked':''}> ${esc(label)}</label>`).join('')}</div></details><details class="mba-perm-group mba-perm-collapsible" open><summary>🏆 Tournaments & Teams</summary><div class="mba-perm-options">${permissionsList.filter(([key])=>['teamsWrite','categoriesWrite','fixturesWrite','settingsWrite','tournamentWrite'].includes(key)).map(([key,label])=>`<label class="choice"><input name="perm" type="checkbox" value="${esc(key)}" ${existing.permissions?.[key]?'checked':''}> ${esc(label)}</label>`).join('')}</div></details><details class="mba-perm-group mba-perm-collapsible" open><summary>💰 Finance</summary><div class="mba-perm-options">${permissionsList.filter(([key])=>['paymentsRead','paymentsWrite','financeRead','financeWrite','feesWrite','financeDashboardRead'].includes(key)).map(([key,label])=>`<label class="choice"><input name="perm" type="checkbox" value="${esc(key)}" ${existing.permissions?.[key]?'checked':''}> ${esc(label)}</label>`).join('')}</div></details><details class="mba-perm-group mba-perm-collapsible" open><summary>🛡 User Management</summary><div class="mba-perm-options">${permissionsList.filter(([key])=>['mobileRead','usersWrite'].includes(key)).map(([key,label])=>`<label class="choice"><input name="perm" type="checkbox" value="${esc(key)}" ${existing.permissions?.[key]?'checked':''}> ${esc(label)}</label>`).join('')}</div></details></div>
  <section class="full"><h4>🏆 Per-Tournament View / Edit Access</h4><p class="scope-help"><b>IMPORTANT:</b> For each permitted tournament, tick View to see it and Edit to change scores, teams or finance entries. Selecting Admin or Finance Manager alone will NOT grant tournament access. Only Super Admin can change this. Changes update online after Save.</p>
  <div class="scope-grid">${store.tournaments.map(t=>{const scope=selectedScopes[t.id]||{};return `<div class="scope-line"><b>${esc(t.name)}</b><label class="choice"><input type="checkbox" name="scopeView" value="${esc(t.id)}" ${scope.view||scope.edit?'checked':''}> View</label><label class="choice"><input type="checkbox" name="scopeEdit" value="${esc(t.id)}" ${scope.edit?'checked':''}> Edit</label></div>`}).join('')||'<p>No tournaments yet</p>'}</div></section>
  <div class="actions"><button type="button" data-action="new-access-user" class="btn">➕ Assign Different User</button><button type="button" data-action="apply-role-preset" class="btn">Reset Rights to Selected Role</button><button class="btn primary" type="submit">${request?'Approve &amp; Save':'Save Only This User'}</button><button type="button" class="btn" data-action="close-access-editor">Close without saving</button></div><details class="mba-control-help"><summary>ℹ️ How do these buttons work? / ഉപയോഗം</summary><p><b>Assign Different User:</b> Clear the editor and enter another person's UID.</p><p><b>Reset Rights:</b> Fill the checkboxes from the selected Role Preset; this is not saved until you press Save.</p><p><b>Save Only This User:</b> Update only the UID currently being edited.</p></details>
  <p class="helper">Original Super Admin access under admins/&lt;uid&gt; is preserved. Grant Super Admin rights only to trusted committee owners.</p></form>`;
  const bulkPanel=`<section class="mba-bulk-access noprint"><h3>👥 Bulk User Management</h3><details class="mba-control-help"><summary>ℹ️ What do these buttons do? / ബട്ടണുകളുടെ ഉപയോഗം</summary><p><b>Select / Clear All:</b> Mark or unmark non-Super users.</p><p><b>Add / Remove Permission:</b> Give or revoke the selected right for checked users. Tournament View/Edit scope is managed separately under Edit User.</p><p><b>Delete Selected Access:</b> Revoke access for checked users only.</p><p><b>Delete All Non-Super Access:</b> Revoke managed access for every non-Super user, after two confirmations. It does not delete Firebase login accounts.</p></details><p class="mba-bulk-note">Select the checkboxes in the Users list above. The original Super Admin and Super roles are protected. Changes affect only access records, not Firebase Authentication accounts.</p><div class="mba-bulk-tools"><button type="button" class="btn" data-action="mba-bulk-select-all">☑ Select / Clear All</button><select id="mba-bulk-perm" aria-label="Permission to add or remove">${[
- {name:'🏸 Scoring',keys:['scoresWrite','umpireEdit','umpireDelete','umpireJump']},
+ {name:'🏸 Scoring',keys:['scoresWrite','umpireEdit','umpireDelete','umpireJump','umpireMultiUndo']},
  {name:'🏆 Tournaments & Teams',keys:['teamsWrite','categoriesWrite','fixturesWrite','settingsWrite']},
  {name:'💰 Payments & Finance',keys:['paymentsRead','paymentsWrite','financeRead','financeWrite','feesWrite','financeDashboardRead']},
  {name:'🔒 Private Contacts',keys:['mobileRead']}
@@ -3991,6 +3991,7 @@ mbaRenderUmpire=function(){
 /* Login and render can use these existing permissions. Separate Edit/Delete require explicit grant and server Rules. */
 const mba37CanEditSaved=()=>isSuper()||can('umpireEdit');
 const mba761CanJump=()=>isSuper()||(can('scoresWrite')&&can('umpireJump'));
+const mba765CanMultiUndo=()=>isSuper()||(can('scoresWrite')&&can('umpireMultiUndo'));
 function mba761CanForwardJump(old,n,limit,allowed){return allowed&&Number.isSafeInteger(n)&&n>old+1&&n<=Math.min(250,limit)}
 const mba37CanDeleteSaved=()=>isSuper()||can('umpireDelete');
 
@@ -5214,17 +5215,30 @@ function mbaKLiveStatus(){
    mbaKLiveOkay?'🟢 Point synced online · Approved viewers can follow live':
    (u&&u.a===0&&u.b===0)?'🏸 Tap + Point / Tick Grid to start live scores':'⏳ Syncing points online…';
 }
+function mba765LiveTransition(current,a,b,superUser,jump,multiUndo){
+ const oldA=Number(current?.a)||0,oldB=Number(current?.b)||0,da=a-oldA,db=b-oldB;
+ if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<0||b<0)return null;
+ const same=da===0&&db===0;
+ if(same)return {lastSide:current?.lastSide==='a'||current?.lastSide==='b'?current.lastSide:'none',undoAvailable:current?.undoAvailable===true};
+ const oneSide=(da!==0)!==(db!==0),delta=da||db,side=da?'a':'b';
+ if(!oneSide)return superUser?{lastSide:'none',undoAvailable:false}:null;
+ if(delta>0&&(delta===1||jump||superUser))return {lastSide:side,undoAvailable:true};
+ if(delta<0&&(superUser||(delta===-1&&(multiUndo||(current?.undoAvailable===true&&current.lastSide===side)))))return {lastSide:'none',undoAvailable:false};
+ return null;
+}
 function mbaKPublishPoint(){
  const u=mbaUmpire,local=active();
  if(!u||!local||u.tournamentId!==local.id||!can('scoresWrite')||!editScope(local.id)||!mbaKAuthorizedForMatch(local,local.fixtures.find(m=>m.id===u.matchId)))return;
- const snap={tournamentId:u.tournamentId,matchId:u.matchId,a:u.a,b:u.b};
+ const snap={tournamentId:u.tournamentId,matchId:u.matchId,a:u.a,b:u.b,uid:authUser.uid,superUser:isSuper(),jump:mba761CanJump(),multiUndo:mba765CanMultiUndo()};
  mbaKLiveError='';mbaKLiveOkay=false;mbaKLiveStatus();
  mbaKLiveChain=mbaKLiveChain.catch(()=>{}).then(async()=>{
    // Transactions prevent two umpires and a completed result from overwriting each other.
    const tx=await runTransaction(ref(db,mbaKLivePath(snap.tournamentId,snap.matchId)),current=>{
      if(current&&current.mode!=='live')return undefined;
      if(current?.editorUid&&current.editorUid!==authUser.uid&&Date.now()-Number(current.updatedAt||0)<120000)return undefined;
-     return {mode:'live',a:snap.a,b:snap.b,updatedAt:Date.now(),editorUid:authUser.uid};
+     if(authUser?.uid!==snap.uid)return undefined;
+     const state=mba765LiveTransition(current,snap.a,snap.b,snap.superUser,snap.jump,snap.multiUndo);if(!state)return undefined;
+     return {mode:'live',a:snap.a,b:snap.b,updatedAt:Date.now(),editorUid:snap.uid,...state};
    },{applyLocally:false});
    if(!tx.committed)throw Error('Match is locked by another umpire or is already FINAL.');
    mbaKLiveOkay=true;mbaKLiveStatus();
@@ -5251,7 +5265,7 @@ mbaOpenUmpire=function(mid){
    // provisional score while opening; restore it before subsequent operations.
    delete t.results[mid];
    try{mbaKOldOpenUmpire(mid)}finally{t.results[mid]=live}
-   if(mbaUmpire?.matchId===mid){mbaUmpire.a=Number(live.a)||0;mbaUmpire.b=Number(live.b)||0;mbaSaveDraft();mbaRenderUmpire()}
+   if(mbaUmpire?.matchId===mid){mbaUmpire.a=Number(live.a)||0;mbaUmpire.b=Number(live.b)||0;mbaKUndoOneWrite(mbaUmpire,live.lastSide==='a'||live.lastSide==='b'?live.lastSide:null,live.undoAvailable===true);mbaSaveDraft();mbaRenderUmpire()}
  }else mbaKOldOpenUmpire(mid);
  mbaKLiveError='';mbaKLiveOkay=live?.mode==='live';mbaKLiveStatus();
 };
@@ -6440,13 +6454,15 @@ function mbaKUndoOneMay(u,key){
 const mbaKUndoOneOriginalPoint=mbaUmpirePoint;
 mbaUmpirePoint=function(key,change,point){
  const u=mbaUmpire,t=active();
- if(!u||!t?.keralaotsavam||isSuper())return mbaKUndoOneOriginalPoint(key,change,point);
+ if(!u||!t)return;
+ if(isSuper())return mbaKUndoOneOriginalPoint(key,change,point);
+ const m=t.fixtures.find(x=>x.id===u.matchId);if(!m||!can('scoresWrite')||!editScope(t.id)||!mbaKAuthorizedForMatch(t,m)||u.tournamentId!==t.id)return;
  if(!['a','b'].includes(key))return;
  const beforeA=u.a,beforeB=u.b;
  const isUndo=point===undefined&&change===-1;
  const isForward=point!==undefined?(change===0&&point===u[key]+1):(change===1);
  if(isUndo){
-  if(!mbaKUndoOneMay(u,key)){
+  if(u[key]<=0||(!mba765CanMultiUndo()&&!mbaKUndoOneMay(u,key))){
    alert('Scorer: Undo is allowed ONLY ONCE for the latest point. Give the next point before another Undo.');
    return;
   }
@@ -6462,14 +6478,14 @@ const mbaKUndoOneOriginalRender=mbaRenderUmpire;
 mbaRenderUmpire=function(){
  mbaKUndoOneOriginalRender();
  const u=mbaUmpire,t=active();
- if(!u||!t?.keralaotsavam||isSuper())return;
+ if(!u||!t||isSuper())return;
  const footer=document.querySelector('#mba-umpire-overlay .mba-umpire-footer');
  const buttons=document.querySelectorAll('#mba-umpire-overlay button[data-mba-point$=":-1"]');
  for(const button of buttons){
   const key=button.dataset.mbaPoint?.split(':')[0];
-  const allowed=!!key&&mbaKUndoOneMay(u,key);
+  const allowed=!!key&&(mba765CanMultiUndo()?u[key]>0:mbaKUndoOneMay(u,key));
   button.disabled=!allowed;
-  button.title=allowed?'Undo only the most recently given point':'Next point needed before Undo is available';
+  button.title=allowed?(mba765CanMultiUndo()?'Repeated Undo permitted (one point per tap)':'Undo only the most recently given point'):'Next point needed before Undo is available';
  }
  if(footer&&!footer.querySelector('#mba-k-undo-one-hint')){
   const hint=document.createElement('small');
@@ -6478,7 +6494,7 @@ mbaRenderUmpire=function(){
   footer.appendChild(hint);
  }
  const hint=footer?.querySelector('#mba-k-undo-one-hint');
- if(hint)hint.textContent=mba761CanJump()?'Scorer: Score Jump permitted with confirmation. Undo latest point once.':'Scorer: Only NEXT Tick / +1. Undo latest point ONCE; no repeated Undo until a new point.';
+ if(hint)hint.textContent=(mba761CanJump()?'Score Jump permitted with confirmation. ':'Next Tick / +1 only. ')+(mba765CanMultiUndo()?'Repeated Undo permitted (one point per tap).':'Undo latest point ONCE; give a new point before another Undo.');
 };
 
 
