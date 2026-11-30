@@ -907,7 +907,7 @@ body.mba-v75-live-only>*:not(#mba-v75-live-root):not(script){display:none!import
 #mba756-save-dialog .mba759-actions button:disabled{opacity:.5;cursor:default}
 #mba756-save-dialog .mba759-details{font-size:13px;color:#475569}
 .mba759-list-share{margin-top:7px;align-self:flex-start}
-</style><style>.mba761-denied-tab{display:none!important}</style><style>.mba762-live-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.mba762-live-tabs button{flex:1 1 auto;border:1px solid #64748b;background:#1e293b;color:#fff;padding:10px 12px;border-radius:9px;font-weight:650}.mba762-live-tabs button[aria-pressed=true]{background:#e5ecfa;color:#14243c}.mba762-table-scroll{overflow-x:auto}.mba762-request{margin-top:18px}.mba762-request form{display:grid;gap:10px}.mba762-request[hidden],.mba762-request form[hidden]{display:none!important}.mba-v75-live-only .mba762-request{background:#17243b;color:#fff;border:1px solid #43536c}.mba-v75-live-only .mba762-request label,.mba-v75-live-only .mba762-request small{color:#e2e8f0}.mba-v75-live-only .mba762-request select{background:#fff;color:#17243b}</style><style>.mba763-support{text-align:center;margin:14px auto 8px;max-width:380px;font-size:12px;color:inherit;opacity:.85}.mba763-support summary{cursor:pointer;padding:6px}.mba763-support form{padding:10px;max-width:340px;margin:auto;text-align:left}.mba763-hold>*:not(#mba763-hold-screen):not(script){display:none!important}#mba763-hold-screen{min-height:80vh;text-align:center;padding:60px 20px;background:#10233b;color:#fff}#mba763-hold-screen[hidden]{display:none!important}.mba-user-item:has(>form){display:block}.mba-user-item>form{margin-top:12px}.mba-pending-requests td button{margin:4px}</style></head>
+</style><style>.mba761-denied-tab{display:none!important}</style><style>.mba762-live-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.mba762-live-tabs button{flex:1 1 auto;border:1px solid #64748b;background:#1e293b;color:#fff;padding:10px 12px;border-radius:9px;font-weight:650}.mba762-live-tabs button[aria-pressed=true]{background:#e5ecfa;color:#14243c}.mba762-table-scroll{overflow-x:auto}.mba762-request{margin-top:18px}.mba762-request form{display:grid;gap:10px}.mba762-request[hidden],.mba762-request form[hidden]{display:none!important}.mba-v75-live-only .mba762-request{background:#17243b;color:#fff;border:1px solid #43536c}.mba-v75-live-only .mba762-request label,.mba-v75-live-only .mba762-request small{color:#e2e8f0}.mba-v75-live-only .mba762-request select{background:#fff;color:#17243b}</style><style>.mba763-support{text-align:center;margin:14px auto 8px;max-width:380px;font-size:12px;color:inherit;opacity:.85}.mba763-support summary{cursor:pointer;padding:6px}.mba763-support form{padding:10px;max-width:340px;margin:auto;text-align:left}.mba763-hold>*:not(#mba763-hold-screen):not(script){display:none!important}#mba763-hold-screen{min-height:80vh;text-align:center;padding:60px 20px;background:#10233b;color:#fff}#mba763-hold-screen[hidden]{display:none!important}.mba-user-item:has(>form){display:block}.mba-user-item>form{margin-top:12px}.mba-pending-requests td button{margin:4px}</style><style>#mba763-print-output{display:none}@media print{body.mba763-printing>*:not(#mba763-print-output){display:none!important}body.mba763-printing #mba763-print-output{display:block!important;margin:0!important;padding:0!important}#mba763-print-output .mba763-print-page{width:297mm;height:210mm;margin:0!important;padding:0!important;overflow:hidden;break-inside:avoid;break-after:page;page-break-after:always}#mba763-print-output.portrait .mba763-print-page{width:210mm;height:297mm}#mba763-print-output .mba763-print-page:last-child{break-after:auto;page-break-after:auto}#mba763-print-output img{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain}}</style></head>
 <body><header><div class="container header-top"><div class="brand-head"><span class="brand-mark" aria-hidden="true">🏸</span><h1>MBA Tournaments</h1><p>Badminton Tournament Manager</p><span class="mba-maker-credit">App created by <strong>Usthad</strong></span></div></div>
 <div class="container mba-header-controls noprint" aria-label="Display preferences and time"><label class="mba-ui-control"><span>🎨 Color Theme</span><select id="mba-theme-select" aria-label="Color Theme"><option value="classic">Classic Blue</option><option value="light">Light</option><option value="dark">Dark</option><option value="navy">Navy &amp; Gold</option></select></label><label class="mba-ui-control"><span>🌐 Language</span><select id="mba-lang-select" aria-label="Language"><option value="en">English</option><option value="ml">മലയാളം</option></select></label><div class="mba-clock" role="timer" aria-label="Current time"><span class="mba-clock-label">🕒 Time</span><strong id="mba-clock-time">--:--:--</strong></div><button id="mba-global-share-link" class="btn mba-global-share-link noprint" type="button" title="Copy live Production app link">↗ Share App Link</button></div></header>
 <main class="container">
@@ -2660,7 +2660,7 @@ document.addEventListener('click',async ev=>{
  if(action==='tournament-section'){if(['details','history'].includes(b.dataset.section)){tournamentPanel=b.dataset.section;render()}return}
  if(action==='close-profile'){if(b.closest('.profile-dialog')||b.classList.contains('profile-overlay')){profile=null;render()}return}
  if(['view-player','view-team','view-category'].includes(action)){profile={kind:action.slice(5),id};render();return}
- if(action==='print-now'){if(!canPrint())return;window.print();return}
+ if(action==='print-now'){if(!canPrint())return;try{await mba763PrintA4()}catch(err){alert('Print: '+errText(err))}return}
  if(action==='cancel'){editor=null;render();return}
  if(action==='edit-tournament'){editor={kind:'tournament'};render();return}
  if(action==='new-tournament'){editor={kind:'create'};page='tournaments';render();return}
@@ -3283,6 +3283,22 @@ async function mbaCanvasForElement(element,orient){
  }
  pages.forEach((p,i)=>{let c=p.getContext('2d');c.fillStyle='#71859b';c.font='14px Arial,sans-serif';c.textAlign='right';c.fillText(`Page ${i+1} / ${pages.length}`,p.width-margin,p.height-23);c.textAlign='left'});
  return pages;
+}
+async function mba763PrintA4(){
+ if(!canPrint()||mba763Denied())throw Error('Print access required.');
+ const t=active(),uid=authUser?.uid;if(!t)throw Error('Select a tournament.');
+ const orientation=mbaPrintPaper(),data=reportData(t,printReport,printCategory,printGroup);
+ const canvases=mbaV34RasterReport(data.head,data.rows,t.name,printReport.toUpperCase()+' · '+dateShow(t.date));
+ document.getElementById('mba763-print-output')?.remove();
+ const host=document.createElement('div');host.id='mba763-print-output';host.className=orientation;
+ for(const canvas of canvases){const sheet=document.createElement('article'),img=document.createElement('img');sheet.className='mba763-print-page';img.alt='MBA tournament report';img.src=canvas.toDataURL('image/png');sheet.appendChild(img);host.appendChild(sheet);}
+ document.body.appendChild(host);
+ try{
+  await Promise.all([...host.querySelectorAll('img')].map(img=>img.decode?img.decode():Promise.resolve()));
+  if(!canPrint()||mba763Denied()||authUser?.uid!==uid||active()?.id!==t.id)throw Error('Report access changed.');
+  const cleanup=()=>{document.body.classList.remove('mba763-printing');host.remove();};
+  document.body.classList.add('mba763-printing');window.addEventListener('afterprint',cleanup,{once:true});window.print();
+ }catch(err){document.body.classList.remove('mba763-printing');host.remove();throw err;}
 }
 async function mbaCaptureReport(target){
  const t=active();if(!t)return [];
@@ -8122,7 +8138,8 @@ function mba763ControlPanel(){
  return card('App Control Center',`<form id="mba763-control"><label>App Access Mode<select name="mode">${[['normal','Normal'],['staff','Staff Only'],['super','Super Admin Only'],['owner','Owner UID Only']].map(([k,l])=>`<option value="${k}" ${mba763Control.mode===k?'selected':''}>${l}</option>`).join('')}</select></label><label class="choice"><input type="checkbox" name="requests" ${mba763Control.requestsEnabled?'checked':''}> Accept User Requests</label><label class="choice"><input type="checkbox" name="notices" ${mba763Control.viewerNotices?'checked':''}> Show Notices to Viewers</label><button class="btn primary" type="submit">Save App Controls</button><small>No tournament, score or role data is deleted.</small></form>`);
 }
 function mba763LiveNotices(){
- if(!authUser||mba763Control.viewerNotices===false||accessRecord?.permissions?.liveNoticesRead===false||mba763Denied())return '';
+ if(!authUser||mba763Denied()||accessRecord?.permissions?.liveNoticesRead===false)return '';
+ const viewer=!isSuper()&&(!accessRecord?.active||accessRecord.role==='viewer');if(viewer&&mba763Control.viewerNotices===false)return '';
  const rows=mbaNoticesSorted().filter(n=>mbaNoticeAudienceAllowed(n)&&mbaVisibilityMap[n.id]?.hidden!==true&&(n.audience!=='tournament'||n.tournamentId===active()?.id)).slice(0,8);
  return rows.length?`<section><h2>📢 Notices</h2>${rows.map(n=>`<article class="mba-v75-live-match"><b>${esc(n.title||'Notice')}</b><p>${esc(n.body||'').replace(/\n/g,'<br>')}</p>${mbaVoiceIsSafe(n.voiceData)?`<audio controls preload="none" src="${esc(n.voiceData)}"></audio>`:''}</article>`).join('')}</section>`:'';
 }
