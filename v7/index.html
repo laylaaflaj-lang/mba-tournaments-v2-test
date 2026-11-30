@@ -4033,7 +4033,7 @@ document.addEventListener('click',e=>{
   return;
  }
  const point=btn.dataset.mbaPoint;
- if(point&&mbaUmpire&&(active()?.umpireInputMode||'plus')==='tick'){
+ if(point&&mbaUmpire&&point.endsWith(':1')&&(active()?.umpireInputMode||'plus')==='tick'){
   e.preventDefault();e.stopImmediatePropagation();return;
  }
 },true);
