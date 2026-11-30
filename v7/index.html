@@ -907,7 +907,7 @@ body.mba-v75-live-only>*:not(#mba-v75-live-root):not(script){display:none!import
 #mba756-save-dialog .mba759-actions button:disabled{opacity:.5;cursor:default}
 #mba756-save-dialog .mba759-details{font-size:13px;color:#475569}
 .mba759-list-share{margin-top:7px;align-self:flex-start}
-</style></head>
+</style><style>.mba761-denied-tab{display:none!important}</style></head>
 <body><header><div class="container header-top"><div class="brand-head"><span class="brand-mark" aria-hidden="true">🏸</span><h1>MBA Tournaments</h1><p>Badminton Tournament Manager</p><span class="mba-maker-credit">App created by <strong>Usthad</strong></span></div></div>
 <div class="container mba-header-controls noprint" aria-label="Display preferences and time"><label class="mba-ui-control"><span>🎨 Color Theme</span><select id="mba-theme-select" aria-label="Color Theme"><option value="classic">Classic Blue</option><option value="light">Light</option><option value="dark">Dark</option><option value="navy">Navy &amp; Gold</option></select></label><label class="mba-ui-control"><span>🌐 Language</span><select id="mba-lang-select" aria-label="Language"><option value="en">English</option><option value="ml">മലയാളം</option></select></label><div class="mba-clock" role="timer" aria-label="Current time"><span class="mba-clock-label">🕒 Time</span><strong id="mba-clock-time">--:--:--</strong></div><button id="mba-global-share-link" class="btn mba-global-share-link noprint" type="button" title="Copy live Production app link">↗ Share App Link</button></div></header>
 <main class="container">
@@ -2483,22 +2483,22 @@ function fixtureView(t){
    ${c.entrants.length===0&&t.teams.some(team=>team.players.length>2)?'<small>For teams with 3+ players, select the exact pair yourself using Add Players / Pair.</small>':''}
   </div>`;
  }).join('');
- const setupNotice=!league.length?`<section class="mba-v35-fixture-setup"><h3>🏸 No fixtures yet — Quick Setup</h3>
+ const shuffleAllowed=can('fixturesWrite')&&editScope(t.id);
+ const setupNotice=shuffleAllowed&&!league.length&&leagueCategories.length?`<section class="mba-v35-fixture-setup"><h3>🏸 ${ko.length?'League Fixtures — Quick Setup':'No fixtures yet — Quick Setup'}</h3>
   ${!t.teams.length?'<p>Step 1: Open Teams and add your teams and players.</p>':''}
   ${!leagueCategories.length?'<p>Step 2: Open Categories, create a League or League + Knockout category.</p>':''}
   ${leagueCategories.length&&totalExpected===0?'<p><b>Important:</b> Teams and Categories alone do not create fixtures. Each category/group needs at least TWO playing entries. Add players/pairs below, then tap Generate / Shuffle.</p>':''}
   ${leagueCategories.length&&totalExpected>0?`<p>${totalExpected} fixtures are ready to generate. Tap the blue <b>Generate / Shuffle Fixtures</b> button above.</p>`:''}
   ${categoryAdvice||'<p class="helper">Once teams and league categories are available, entry setup will appear here.</p>'}
  </section>`:'';
- const shuffleAllowed=can('fixturesWrite')&&editScope(t.id);
- return card('Fixtures & Matches',`<div class="mba-fixture-summary"><b>${league.length}</b> League matches · <b>${t.courts}</b> Courts · <b>${new Set(league.map(x=>x.slot)).size}</b> Slots</div>
-  <div class="actions noprint mba-v35-fixture-actions">${shuffleAllowed?button(league.length?'🔀 Shuffle League Fixtures':'🏸 Generate League Fixtures','shuffle','','primary'):'<p class="helper">Fixture generation needs Super Admin permission (Fixtures Edit and Tournament Edit).</p>'}${t.categories.filter(c=>['knockout','combined'].includes(effectiveFormat(t,c))).map(c=>button('Generate '+esc(c.name)+' Knockout','knockout',`data-id="${esc(c.id)}"`)).join('')}${ko.length?button('Clear Unplayed Knockout Brackets','clear-knockout','','danger-outline'):''}</div>
+ return card('Fixtures & Matches',`<div class="mba-fixture-summary"><b>${t.fixtures.length}</b> Matches · <b>${t.courts}</b> Courts · <b>${new Set(t.fixtures.map(x=>x.slot)).size}</b> Slots</div>
+  ${shuffleAllowed?`<div class="actions noprint mba-v35-fixture-actions">${leagueCategories.length?button(league.length?'🔀 Shuffle League Fixtures':'🏸 Generate League Fixtures','shuffle','','primary'):''}${t.categories.filter(c=>['knockout','combined'].includes(effectiveFormat(t,c))).map(c=>button('Generate '+esc(c.name)+' Knockout','knockout',`data-id="${esc(c.id)}"`)).join('')}${ko.length?button('Clear Unplayed Knockout Brackets','clear-knockout','','danger-outline'):''}</div>`:''}
   ${setupNotice}${privatePaymentToggle}
-  <div class="validation ${checked.valid?'ok':'bad'}">${checked.valid?'✓ No missing or duplicate matches':'⚠ '+checked.problems.length+' fixture problems'}${checked.restAlerts.length?` · ${checked.restAlerts.length} rest warnings`:''}</div>
-  ${checked.problems.length||checked.restAlerts.length?`<details class="mba-fixture-help"><summary>Fixture checks & rest alerts</summary>${checked.problems.slice(0,10).concat(checked.restAlerts.slice(0,10)).map(x=>`<p>${esc(x)}</p>`).join('')}</details>`:''}
-  <div class="mba-fixture-list">${league.map(matchCard).join('')||'<p class="helper">No fixtures generated yet.</p>'}</div>
+  ${shuffleAllowed&&t.fixtures.length?`<div class="validation ${checked.valid?'ok':'bad'}">${checked.valid?'✓ No missing or duplicate matches':'⚠ '+checked.problems.length+' fixture problems'}${checked.restAlerts.length?` · ${checked.restAlerts.length} rest warnings`:''}</div>`:''}
+  ${shuffleAllowed&&(checked.problems.length||checked.restAlerts.length)?`<details class="mba-fixture-help"><summary>Fixture checks & rest alerts</summary>${checked.problems.slice(0,10).concat(checked.restAlerts.slice(0,10)).map(x=>`<p>${esc(x)}</p>`).join('')}</details>`:''}
+  ${league.length?`<div class="mba-fixture-list">${league.map(matchCard).join('')}</div>`:!ko.length?'<p class="helper">No matches scheduled yet.</p>':''}
   ${ko.length?`<h3>Knockout Matches</h3><div class="mba-fixture-list">${ko.map(matchCard).join('')}</div>`:''}
-  <details class="mba-fixture-help"><summary>How rest / shuffle works</summary>Shuffle preserves match identity and gives ${esc(t.settings?.minRestSlots??1)} rest slot(s) between the same player’s matches. Results prevent reshuffling.</details>`);
+  ${shuffleAllowed?`<details class="mba-fixture-help"><summary>How rest / shuffle works</summary>Shuffle preserves match identity and gives ${esc(t.settings?.minRestSlots??1)} rest slot(s) between the same player’s matches. Results prevent reshuffling.</details>`:''}`);
 }
 
 function koRoundLabel(t,m){const max=Math.max(...t.fixtures.filter(x=>x.stage==='knockout'&&x.categoryId===m.categoryId).map(x=>x.round));return m.round===max?'Final':m.round===max-1?'Semi-final':m.round===max-2?'Quarter-final':`Knockout Round ${m.round}`;}
@@ -7929,6 +7929,59 @@ document.addEventListener('click',async e=>{
  finally{if(b.isConnected)b.disabled=false;}
 },true);
 
+/* V7.6.1 role-based workspace: UI only; Firebase authorization remains separate. */
+function mba761RolePages(superUser,has,finance,printing,gallery,mobile,kerala){
+ const all=['tournaments','registration','teams','categories','groups','fixtures','results','standings','settings','finance','access','print','gallery'];
+ if(superUser)return new Set(all.filter(p=>p!=='finance'||!kerala));
+ const out=new Set();
+ if(has('settingsWrite')){out.add('tournaments');out.add('settings');}
+ if(has('teamsWrite')||has('categoriesWrite')||has('paymentsRead')||has('paymentsWrite')||mobile)out.add('registration');
+ if(has('teamsWrite'))out.add('teams');
+ if(has('categoriesWrite')){out.add('categories');out.add('groups');}
+ if(has('scoresWrite')||has('fixturesWrite')){out.add('fixtures');out.add('results');out.add('standings');}
+ if(finance&&!kerala)out.add('finance');
+ if(printing)out.add('print');
+ if(gallery)out.add('gallery');
+ return out;
+}
+function mba761CurrentPages(){
+ return mba761RolePages(isSuper(),can,canViewFinance(),canPrint(),mbaMakerCanGallery(),mba754CanMobile(active()),!!active()?.keralaotsavam);
+}
+const mba761FullFixtureView=fixtureView;
+fixtureView=function(t){
+ return isSuper()||can('fixturesWrite')?mba761FullFixtureView(t):mba36FixtureViewOriginal(t);
+};
+const mba761OriginalViewerForced=mbaV75ViewerForced;
+mbaV75ViewerForced=function(){
+ return mba761OriginalViewerForced()||!!(authUser&&remoteReady&&!readError&&!isSuper()&&!mba761CurrentPages().size);
+};
+function mba761HideTab(el,hidden){
+ if(!el)return;
+ el.hidden=hidden;el.classList.toggle('mba761-denied-tab',hidden);
+}
+const mba761PreviousRender=render;
+render=function(){
+ const ready=!!authUser&&remoteReady&&!readError,allowed=ready?mba761CurrentPages():new Set();
+ if(ready&&!isSuper()&&allowed.size&&!allowed.has(page)){
+  page=allowed.has('fixtures')?'fixtures':allowed.values().next().value;editor=null;profile=null;
+ }
+ mba761PreviousRender();
+ const visible=ready&&!mbaV75LiveRequested();
+ for(const button of document.querySelectorAll('button[data-page]')){
+  mba761HideTab(button,!visible||!allowed.has(button.dataset.page));
+ }
+ mba761HideTab(document.getElementById('mba-v71-short-register'),!visible||!isSuper()||!allowed.has('registration'));
+ mba761HideTab(document.getElementById('mba-v71-short-fixtures'),!visible||!isSuper()||!allowed.has('fixtures'));
+ const menu=document.getElementById('mba-v7-more-menu'),more=document.getElementById('mba-v7-more-button');
+ const hasMore=visible&&!!menu&&[...menu.querySelectorAll('button[data-page]')].some(b=>allowed.has(b.dataset.page));
+ mba761HideTab(more,!hasMore);
+ if(!hasMore&&menu){menu.hidden=true;more?.setAttribute('aria-expanded','false');}
+};
+document.addEventListener('click',e=>{
+ const tab=e.target.closest('button[data-page]');
+ if(!tab||!authUser||!remoteReady||isSuper())return;
+ if(!mba761CurrentPages().has(tab.dataset.page)){e.preventDefault();e.stopImmediatePropagation();}
+},true);
 mbaV7InstallNavigation();
 mbaV71AddNavigationShortcuts();
 
