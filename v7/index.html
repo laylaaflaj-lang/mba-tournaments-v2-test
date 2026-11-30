@@ -7945,7 +7945,9 @@ function mba761RolePages(superUser,has,finance,printing,gallery,mobile,kerala){
  return out;
 }
 function mba761CurrentPages(){
- return mba761RolePages(isSuper(),can,canViewFinance(),canPrint(),mbaMakerCanGallery(),mba754CanMobile(active()),!!active()?.keralaotsavam);
+ const t=active(),scope=userTournamentScopes[t?.id];
+ const mobile=!!t&&!!authUser&&remoteReady&&!readError&&(isSuper()||(accessRecord?.active===true&&accessRecord.role!=='viewer'&&accessRecord.permissions?.mobileRead===true&&(scope?.view===true||scope?.edit===true)));
+ return mba761RolePages(isSuper(),can,canViewFinance(),canPrint(),mbaMakerCanGallery(),mobile,!!t?.keralaotsavam);
 }
 const mba761FullFixtureView=fixtureView;
 fixtureView=function(t){
