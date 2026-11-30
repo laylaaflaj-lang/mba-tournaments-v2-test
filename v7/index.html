@@ -8020,11 +8020,13 @@ function mba762RequestedRole(r){
 function mba762ApprovalDefaults(saved,request){
  const requested=mba762RequestedRole(request);
  if(!requested||saved?.role==='super'||(saved?.active&&saved.role!=='viewer'))return saved||{};
- return {...(saved||{}),role:requested,active:true,permissions:{...(rolePresets[requested]||{}),liveFixturesRead:saved?.permissions?.liveFixturesRead===true}};
+ return {...(saved||{}),role:requested,active:true,permissions:{...(rolePresets[requested]||{}),printView:saved?.permissions?.printView===true,liveFixturesRead:saved?.permissions?.liveFixturesRead===true}};
 }
-function mba762RequestPanel(){
+let mba762RequestRole='umpire',mba762RequestUser='';
+ function mba762RequestPanel(){
+ if(authUser?.uid!==mba762RequestUser){mba762RequestUser=authUser?.uid||'';mba762RequestRole='umpire';}
  if(!authUser||isSuper()||(accessRecord?.active&&accessRecord.role!=='viewer'))return '';
- return `<section class="mba762-request card"><h3>Request Access</h3><form data-mba762-request><label>Request as<select name="role"><option value="umpire">Umpire</option><option value="scorer">Scorer</option><option value="viewer">Viewer</option></select></label><button type="submit" class="btn primary" ${!ownRequestLoaded||ownEditingRequest?'disabled':''}>Send Request to Super Admin</button></form><small class="mba762-request-status" role="status"></small></section>`;
+ return `<section class="mba762-request card"><h3>Request Access</h3><form data-mba762-request><label>Request as<select name="role"><option value="umpire" ${mba762RequestRole==='umpire'?'selected':''}>Umpire</option><option value="scorer" ${mba762RequestRole==='scorer'?'selected':''}>Scorer</option><option value="viewer" ${mba762RequestRole==='viewer'?'selected':''}>Viewer</option></select></label><button type="submit" class="btn primary" ${!ownRequestLoaded||ownEditingRequest?'disabled':''}>Send Request to Super Admin</button></form><small class="mba762-request-status" role="status"></small></section>`;
 }
 function mba762RefreshRequestUi(){
  for(const panel of document.querySelectorAll('.mba762-request')){
@@ -8034,6 +8036,7 @@ function mba762RefreshRequestUi(){
   status.textContent=pending?'Request pending Super Admin approval'+(mba762RequestedRole(ownEditingRequest)?' · '+mbaV372RoleLabels[mba762RequestedRole(ownEditingRequest)]:''):!ready?'Checking request status…':accessRecord?.active?'Current role: '+(mbaV372RoleLabels[accessRecord.role]||accessRecord.role):'Sign-in details are sent automatically.';
  }
 }
+document.addEventListener('change',e=>{if(e.target.matches('[data-mba762-request] select[name="role"]')&&['umpire','scorer','viewer'].includes(e.target.value))mba762RequestRole=e.target.value;},true);
 document.addEventListener('submit',async e=>{
  const f=e.target.closest('[data-mba762-request]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();
  if(!authUser||isSuper()||!ownRequestLoaded||ownEditingRequest||f.dataset.busy)return;
