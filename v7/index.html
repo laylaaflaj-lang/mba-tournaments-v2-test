@@ -8206,7 +8206,8 @@ function mba764CloseEditor(f){
 }
 document.addEventListener('toggle',e=>{
  const d=e.target;if(!d.matches?.('details[data-mba764-user]')||!d.isConnected||d.open||editor?.kind!=='access'||editor.id!==d.dataset.mba764User)return;
- if(!mba764CloseEditor(d.querySelector('form[data-form="access"]')))d.open=true;
+ const form=d.querySelector('form[data-form="access"]');if(!form)return;
+ if(!mba764CloseEditor(form))d.open=true;
 },true);
 mbaV7InstallNavigation();
 mbaV71AddNavigationShortcuts();
