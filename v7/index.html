@@ -2051,7 +2051,7 @@ async function mbaRunBulkAccessAction(action){
  const isDeleteAll=action==='mba-bulk-delete-all';
  const selected=isDeleteAll?Object.keys(accessList):[...document.querySelectorAll('input[name="bulkUser"]:checked')].map(el=>el.value);
  const protectedUid=uid=>uid===authUser?.uid||accessList[uid]?.role==='super';
- const uids=[...new Set(selected)].filter(uid=>accessList[uid]&&!protectedUid(uid));
+ const uids=[...new Set(selected)].filter(uid=>accessList[uid]&&!protectedUid(uid)&&uid!==mba763Control.ownerUid);
  if(!uids.length)throw Error('No eligible users selected. Super Admin accounts are protected.');
  const isDelete=action==='mba-bulk-delete'||isDeleteAll;
  const updates={};
@@ -2475,7 +2475,7 @@ function fixtureView(t){
  const matchCard=m=>{const c=lookup(t,m.categoryId),rule=effectiveRules(t,c,m),w=scoreWinner(t.results[m.id],rule),result=t.results[m.id];
   const payment=showFixturePaymentStatus?`<div class="mba-fixture-pay">${fixtureEntryPaymentStatus(t,c,m.a)}${fixtureEntryPaymentStatus(t,c,m.b)}</div>`:'';
   const score=result?(result.mode==='winner'?'Win/Loss recorded':`${result.a} – ${result.b}`):'Pending';
-  return `<article class="mba-fixture-item ${m.stage==='knockout'?(koRoundLabel(t,m)==='Final'?'mba-round-final':koRoundLabel(t,m)==='Semi-final'?'mba-round-semi':''):''}"><div class="mba-fixture-meta"><span><b>Slot ${esc(m.slot||'—')}</b> · Court ${esc(m.court||'—')}</span><span>${esc(c?.name||'')}${m.stage==='knockout'?' · '+esc(koRoundLabel(t,m)):''}</span>${mbaKUmpireAssignedLabel(t,m)}</div><div class="mba-fixture-pairs"><div class="mba-fixture-side ${w==='a'?'mba-winning':''}">${linkedEntry(t,c,m.a)}</div><span class="vs">VS</span><div class="mba-fixture-side ${w==='b'?'mba-winning':''}">${linkedEntry(t,c,m.b)}</div></div>${payment}<div class="mba-fixture-bottom"><span class="mba-fixture-result">${esc(score)}${w?' · 🏆 '+esc(participants(t,m)[w==='a'?0:1]):''}</span>${m.a&&m.b&&can('scoresWrite')&&editScope(t.id)&&mbaKAuthorizedForMatch(t,m)?`<button type="button" class="btn mba-umpire-launch" data-mba-score-match="${esc(m.id)}">🏸 Umpire Score</button>`:''}</div></article>`;
+  return `<article data-mba763-match="${esc(m.id)}" class="mba-fixture-item ${m.stage==='knockout'?(koRoundLabel(t,m)==='Final'?'mba-round-final':koRoundLabel(t,m)==='Semi-final'?'mba-round-semi':''):''}"><div class="mba-fixture-meta"><span><b>Slot ${esc(m.slot||'—')}</b> · Court ${esc(m.court||'—')}</span><span>${esc(c?.name||'')}${m.stage==='knockout'?' · '+esc(koRoundLabel(t,m)):''}</span>${mbaKUmpireAssignedLabel(t,m)}</div><div class="mba-fixture-pairs"><div class="mba-fixture-side ${w==='a'?'mba-winning':''}">${linkedEntry(t,c,m.a)}</div><span class="vs">VS</span><div class="mba-fixture-side ${w==='b'?'mba-winning':''}">${linkedEntry(t,c,m.b)}</div></div>${payment}<div class="mba-fixture-bottom"><span class="mba-fixture-result">${esc(score)}${w?' · 🏆 '+esc(participants(t,m)[w==='a'?0:1]):''}</span>${m.a&&m.b&&can('scoresWrite')&&editScope(t.id)&&mbaKAuthorizedForMatch(t,m)?`<button type="button" class="btn mba-umpire-launch" data-mba-score-match="${esc(m.id)}">🏸 Umpire Score</button>`:''}</div></article>`;
  };
  const privatePaymentToggle=canSeePayments()?`<label class="choice noprint fixture-payment-control"><input type="checkbox" id="fixture-payment-toggle" ${showFixturePaymentStatus?'checked':''}> Show private payment status</label>`:'';
  const categoryAdvice=leagueCategories.map(c=>{
@@ -2521,7 +2521,7 @@ function resultView(t){
  ${mode==='score'?`<div class="form-grid">${field(names[0],'a',result?.mode==='winner'?'':result?.a??'','number','')}${field(names[1],'b',result?.mode==='winner'?'':result?.b??'','number','')}</div><p class="helper">Target ${rules.target}; Win by 2: ${rules.winByTwo?'Yes':'No'}; Cutoff: ${rules.cutoff??'None'}</p>`:
  `<div class="choices"><label class="choice"><input type="radio" name="winner" value="a" ${result?.winner!=='b'?'checked':''}> ${esc(names[0])} WON</label><label class="choice"><input type="radio" name="winner" value="b" ${result?.winner==='b'?'checked':''}> ${esc(names[1])} WON</label></div>`}
  <div class="actions"><button type="submit" class="btn primary">Save Result</button>${button('Cancel','cancel')}${result?button('Clear Result','clear-result',`data-id="${esc(m.id)}"`,'danger-outline'):''}</div></form>`:'';
- return `<div class="match-row"><span class="helper">Slot ${m.slot} • Court ${m.court} • ${categoryLink(c)} • ${esc(groupLabel(c,m.groupId))} ${m.stage==='knockout'?'• '+esc(koRoundLabel(t,m)):''}${m.umpireName?' • Umpire: '+esc(m.umpireName):''}</span><div class="pair-row"><span class="${w==='a'?'winner':w==='b'?'loser':''}">${linkedEntry(t,c,m.a)}</span><span class="vs">VS</span><span class="${w==='b'?'winner':w==='a'?'loser':''}">${linkedEntry(t,c,m.b)}</span></div><div class="score-line"><b>${esc(score)}</b><span>${w?`🏆 ${esc(names[w==='a'?0:1])} WON`:''}</span>${m.a&&m.b?(t.keralaotsavam&&accessRecord?.role==='scorer'&&!isSuper()?'<span class="helper">Umpire Score only</span>':button(result?'✏ Edit Result':'＋ Enter Result','edit-result',`data-id="${esc(m.id)}"`)):'<span class="helper">Awaiting previous round</span>'}</div>${form}</div>`;
+ return `<div data-mba763-match="${esc(m.id)}" class="match-row"><span class="helper">Slot ${m.slot} • Court ${m.court} • ${categoryLink(c)} • ${esc(groupLabel(c,m.groupId))} ${m.stage==='knockout'?'• '+esc(koRoundLabel(t,m)):''}${m.umpireName?' • Umpire: '+esc(m.umpireName):''}</span><div class="pair-row"><span class="${w==='a'?'winner':w==='b'?'loser':''}">${linkedEntry(t,c,m.a)}</span><span class="vs">VS</span><span class="${w==='b'?'winner':w==='a'?'loser':''}">${linkedEntry(t,c,m.b)}</span></div><div class="score-line"><b>${esc(score)}</b><span>${w?`🏆 ${esc(names[w==='a'?0:1])} WON`:''}</span>${m.a&&m.b?(t.keralaotsavam&&accessRecord?.role==='scorer'&&!isSuper()?'<span class="helper">Umpire Score only</span>':button(result?'✏ Edit Result':'＋ Enter Result','edit-result',`data-id="${esc(m.id)}"`)):'<span class="helper">Awaiting previous round</span>'}</div>${form}</div>`;
  }).join('')||'<p class="helper">Generate a league fixture first.</p>');
 }
 /* MBA_V35_TEAM_STANDINGS: aggregate played League matches in all categories per team */
@@ -2919,6 +2919,7 @@ const mbaNoticeAudienceAllowed=n=>{
  const audience=n.audience||'all';
  if(audience==='all'||isSuper())return true;
  if(audience==='admins')return !!accessRecord?.active&&accessRecord?.role!=='viewer';
+ if(audience==='viewers')return !accessRecord?.active||accessRecord?.role==='viewer';
  if(audience==='tournament'){
   const tid=n.tournamentId;
   return !!tid&&(!!publicTournaments[tid]||userTournamentScopes[tid]?.view===true||userTournamentScopes[tid]?.edit===true);
@@ -2948,7 +2949,7 @@ function mbaRenderNotices(){
   <label class="field">Title<input id="mba-announce-title" maxlength="80" value="Match Reminder"></label>
   <label class="field">Text Notice<textarea id="mba-announce-body" rows="2" maxlength="300" placeholder="Matches start at 6:30 PM. Please arrive early."></textarea></label>
   <details class="mba-voice-recorder"><summary>🎙 Add Voice Note (optional)</summary><div class="mba-ann-actions"><button type="button" class="btn primary" id="mba-voice-start">● Record</button><button type="button" class="btn" id="mba-voice-stop">■ Stop</button><button type="button" class="btn" id="mba-voice-clear">Clear</button></div><label class="field">Or upload an existing audio file<input id="mba-voice-upload" type="file" accept="audio/webm,audio/ogg,audio/mp4,audio/mpeg,audio/*"></label><small id="mba-voice-status">${mbaVoiceData?'Voice ready':'No voice attached'}</small><audio id="mba-voice-preview" controls ${mbaVoiceData?'':'hidden'} src="${mbaVoiceData?esc(mbaVoiceData):''}"></audio><small>Free storage has a small audio-file size limit. No fixed recording-duration timer.</small></details>
-  <div class="mba-ann-options"><label class="field">Show to<select id="mba-ann-audience"><option value="all">All signed-in users</option><option value="admins">Admins & Super Admin</option><option value="tournament">Current tournament viewers</option></select></label><label class="field">Visible until<input type="date" id="mba-ann-expiry-date"></label><label class="choice"><input type="checkbox" id="mba-ann-no-expiry"> No expiry</label><label class="choice"><input type="checkbox" id="mba-ann-important" checked> Important Notice</label></div>
+  <div class="mba-ann-options"><label class="field">Show to<select id="mba-ann-audience"><option value="all">All signed-in users</option><option value="viewers">Viewers Only</option><option value="admins">Staff Only</option><option value="tournament">Current tournament viewers</option></select></label><label class="field">Visible until<input type="date" id="mba-ann-expiry-date"></label><label class="choice"><input type="checkbox" id="mba-ann-no-expiry"> No expiry</label><label class="choice"><input type="checkbox" id="mba-ann-important" checked> Important Notice</label></div>
   <button id="mba-ann-publish" class="btn primary" type="button">📢 Publish Notice</button><p class="helper">Audience controls filter the in-app display; announcements are not confidential (signed-in users could still query the database). Hide/Show is controlled only by Super Admin. No SMS, paid push, or external voice message.</p>
   </div></details>`:'';
  const sound=`<label class="mba-sound-toggle"><input type="checkbox" id="mba-ann-sound" ${mbaSoundEnabled()?'checked':''}> 🔔 Notice sound while app is open</label>`;
@@ -2977,7 +2978,7 @@ async function mbaPublishNotice(){
  const expiresAt=noExpiry?8640000000000000:(dateStr?new Date(dateStr+'T23:59:59').getTime():now+86400000);
  if(!Number.isFinite(expiresAt)||expiresAt<=now||expiresAt>8640000000000000)throw Error('Choose a future date or No expiry.');
  const audience=document.getElementById('mba-ann-audience')?.value||'all';
- if(!['all','admins','tournament'].includes(audience))throw Error('Invalid audience.');
+ if(!['all','admins','viewers','tournament'].includes(audience))throw Error('Invalid audience.');
  if(audience==='tournament'&&!active()?.id)throw Error('Select the tournament first.');
  if(Object.keys(mbaAnnouncementItems).length>100)throw Error('Too many stored notices. Delete old notices first.');
  const rec={title,body,important:!!document.getElementById('mba-ann-important')?.checked,createdAt:now,expiresAt,createdBy:authUser.uid,createdByEmail:authUser.email||'',audience,tournamentId:audience==='tournament'?active().id:''};
@@ -3111,14 +3112,14 @@ function mbaV34Page(w,h,title,subtitle){
  ctx.fillStyle='#c5d5e5';ctx.fillRect(44,190,w-88,2);return {canvas,ctx,y:216};
 }
 function mbaV34RasterReport(head,rows,title,subtitle){
- const orient=mbaPrintPaper(),[w,h]=mbaV34Widths[orient],gap=6,left=44,right=w-44,bottom=h-70;
+ const orient=mbaPrintPaper(),[w,h]=mbaV34Widths[orient],gap=0,left=44,right=w-44,bottom=h-70;
  const weights=head.map(x=>x==='Match / Players'?42:x==='WINNER'?22:x==='Players'?35:x==='Player'?26:x==='Description'?33:x==='Category'?15:x==='Group'?12:x==='Score'?12:x==='Slot'?8:x==='Court'?8:Math.round(100/head.length));
  const total=weights.reduce((a,b)=>a+b,0),cw=weights.map(n=>n/total*(right-left)),x=[left];for(let i=0;i<cw.length;i++)x.push(x[i]+cw[i]);
- const pages=[];let p=null;function begin(){p=mbaV34Page(w,h,title,subtitle);pages.push(p.canvas);p.ctx.font='bold 18px Arial,sans-serif';p.ctx.fillStyle='#e9f0f8';p.ctx.fillRect(left,p.y,right-left,37);p.ctx.fillStyle='#244765';for(let j=0;j<head.length;j++)p.ctx.fillText(String(head[j]).slice(0,23),x[j]+5,p.y+24,Math.max(12,cw[j]-10));p.y+=43}
+ const pages=[];let p=null;function begin(){p=mbaV34Page(w,h,title,subtitle);pages.push(p.canvas);p.ctx.font='bold 18px Arial,sans-serif';p.ctx.fillStyle='#e9f0f8';p.ctx.fillRect(left,p.y,right-left,37);p.ctx.fillStyle='#244765';for(let j=0;j<head.length;j++)p.ctx.fillText(String(head[j]),x[j]+7,p.y+24,Math.max(12,cw[j]-14));p.ctx.strokeStyle='#9eb2c7';p.ctx.strokeRect(left,p.y,right-left,37);for(const xx of x){p.ctx.beginPath();p.ctx.moveTo(xx,p.y);p.ctx.lineTo(xx,p.y+37);p.ctx.stroke()}p.y+=37}
  begin();const limitRows=Math.min(rows.length,550);for(let ri=0;ri<limitRows;ri++){
   const row=rows[ri];const c=p.ctx;c.font='19px Arial,sans-serif';const cells=row.map((val,i)=>mbaV34Wrap(c,val,Math.max(22,cw[i]-12))),rh=Math.max(39,...cells.map(lines=>lines.length*26+14));
-  if(p.y+rh>bottom){if(pages.length>=30)throw Error('Too many report pages. Select a smaller report.');begin()}
-  const yy=p.y;c.fillStyle=ri%2?'#f3f7fb':'#fff';c.fillRect(left,yy,right-left,rh);c.strokeStyle='#d8e4f0';c.beginPath();c.moveTo(left,yy+rh);c.lineTo(right,yy+rh);c.stroke();
+  if(rh>bottom-260)throw Error('One report row is too tall for A4. Shorten the entry or use landscape.');if(p.y+rh>bottom){if(pages.length>=30)throw Error('Too many report pages. Select a smaller report.');begin()}
+  const yy=p.y;c.fillStyle=ri%2?'#f3f7fb':'#fff';c.fillRect(left,yy,right-left,rh);c.strokeStyle='#b5c5d5';c.strokeRect(left,yy,right-left,rh);for(const xx of x){c.beginPath();c.moveTo(xx,yy);c.lineTo(xx,yy+rh);c.stroke()}
   for(let i=0;i<cells.length;i++){c.fillStyle=head[i]==='WINNER'&&String(row[i])!=='—'?'#12714b':'#20364e';c.font=(head[i]==='WINNER'||head[i]==='Match / Players'?'bold ':'')+'19px Arial,sans-serif';cells[i].forEach((txt,li)=>c.fillText(txt,x[i]+5,yy+25+li*26,Math.max(25,cw[i]-10)))}p.y+=rh+gap;
  }
  if(rows.length>limitRows)throw Error('Report too large. Select a category or group first.');
@@ -3284,7 +3285,22 @@ async function mbaCanvasForElement(element,orient){
  return pages;
 }
 async function mbaCaptureReport(target){
- if(page==='print'){const t=active();if(!t)return [];const {head,rows}=reportData(t,printReport,printCategory,printGroup);return mbaV34RasterReport(head,rows,t.name,printReport.toUpperCase()+' · '+dateShow(t.date))}
+ const t=active();if(!t)return [];
+ if(page==='print'){const {head,rows}=reportData(t,printReport,printCategory,printGroup);return mbaV34RasterReport(head,rows,t.name,printReport.toUpperCase()+' · '+dateShow(t.date))}
+ const match=target.closest('[data-mba763-match]');
+ if(match){
+  const m=t.fixtures.find(x=>x.id===match.dataset.mba763Match);if(!m)throw Error('Match selection changed. Reopen the report.');
+  const c=lookup(t,m.categoryId),names=participants(t,m),r=t.results[m.id],win=scoreWinner(r,effectiveRules(t,c,m));
+  return mbaV34RasterReport(['Round','Court','Match / Players','Score','WINNER'],[[m.stage==='knockout'?koRoundLabel(t,m):'League',m.court,names.join(' VS '),r?r.mode==='winner'?'Winner only':r.a+' – '+r.b:'Pending',win?names[win==='a'?0:1]:'—']],t.name,'Match report · '+dateShow(t.date));
+ }
+ if(['fixtures','results','standings'].includes(page)){
+  const {head,rows}=reportData(t,page,'all','all');
+  return mbaV34RasterReport(head,rows,t.name,page.toUpperCase()+' · '+dateShow(t.date));
+ }
+ if(page==='registration'&&target.querySelector('.mba-v74-entry')){
+  const rows=t.categories.flatMap(c=>c.entrants.filter(mba372EntryActive).map(e=>[c.name,entryLabel(t,c,e.id),e.clubName||'—']));
+  return mbaV34RasterReport(['Category','Players','Club'],rows,t.name,'Registration list · '+dateShow(t.date));
+ }
  return mbaV34RasterSection(target);
 }
 
@@ -3327,7 +3343,9 @@ async function mbaExportClicked(button){
  if(['finance','registration'].includes(page)&&!confirm('This report may contain PRIVATE payment/contact information. Export only to trusted recipients. Continue?'))return;
  const target=button.closest('.mba-share-menu')?.closest('[data-mba-share-target]');if(!target)throw Error('Report section not found.');
  mbaShareBusy=true;const old=button.textContent;button.disabled=true;button.textContent='Creating file…';
- try{const canvases=await mbaCaptureReport(target);if(!canvases.length)throw Error('No data to export');
+ try{const t=active(),m=t?.fixtures.find(x=>x.id===target.closest('[data-mba763-match]')?.dataset.mba763Match),r=m&&t.results[m.id];
+  if(kind==='png'&&m&&r&&r.mode!=='live'&&scoreWinner(r,effectiveRules(t,lookup(t,m.categoryId),m))){const file=new File([await mbaCanvasBlob(mba759Canvas('score',mba758ScoreRows(t,m,r)))],mbaFileStem(t.name)+'-Score.png',{type:'image/png'});await mbaV374DownloadFiles([file]);return;}
+  const canvases=await mbaCaptureReport(target);if(!canvases.length)throw Error('No data to export');
   const orient=mbaPrintPaper(),base=mbaFileStem(active()?.name||'MBA-Tournaments');let files=[];
   if(kind==='png'){for(let i=0;i<canvases.length;i++)files.push(new File([await mbaCanvasBlob(canvases[i])],base+'-A4-'+(i+1)+'.png',{type:'image/png'}));}
   else files=[new File([mbaPdfFromCanvases(canvases,orient)],base+'-Report.pdf',{type:'application/pdf'})];
@@ -7739,7 +7757,7 @@ function mba758ScoreRows(t,m,result){
  const rows=[['Tournament',t.name],['Category',lookup(t,m.categoryId)?.name||'—'],['Court',String(m.court||'—')]];
  const names=participants(t,m);rows.push(['Side A',names[0]],['Side B',names[1]]);
  if(t.date)rows.push(['Date',dateShow(t.date)]);
- rows.push(['Format',m.stage==='knockout'?'Knockout':'League']);
+ rows.push(['Format',m.stage==='knockout'?'Knockout':'League'],['Round',m.stage==='knockout'?koRoundLabel(t,m):'League']);
  if(result&&result.mode!=='live'){
   const w=scoreWinner(result,effectiveRules(t,lookup(t,m.categoryId),m));
   rows.push(['Final Score',result.mode==='winner'?'Winner only':String(result.a)+' – '+String(result.b)]);
@@ -7807,7 +7825,7 @@ function mba759Canvas(kind,rows){
  function txt(text,x,y,size,color,bold=false,align='left'){g.font=font(size,bold);g.textAlign=align;g.textBaseline='top';g.fillStyle=color;g.fillText(String(text),x,y)}
  function lines(ls,x,y,size,color,bold=false,align='left',gap=1.25){ls.forEach((v,i)=>txt(v,x,y+i*size*gap,size,color,bold,align));return y+ls.length*size*gap}
  const tournament=wrap(data.Tournament||'MBA Tournament',inner-16,32,true);
- const meta=wrap([data.Category,data.Format,data.Court&&'COURT '+data.Court].filter(Boolean).join('  •  ').toUpperCase(),inner-10,18,true);
+ const meta=wrap([data.Category,data.Format,data.Round,data.Court&&'COURT '+data.Court].filter(Boolean).join('  •  ').toUpperCase(),inner-10,18,true);
  const header=182+tournament.length*40+meta.length*23+(data.Date?30:0);
  let H,layout,score;
  if(kind==='score'){
@@ -7835,7 +7853,7 @@ function mba759Canvas(kind,rows){
  y=header;g.fillStyle='#574b39';g.fillRect(P,y,inner,1);
  y+=22;
  if(kind==='score'){
-  txt('FINAL MATCH RESULT',W/2,y,24,gold,true,'center');y+=53;
+  txt(data.Round?String(data.Round).toUpperCase()+' RESULT':'MATCH RESULT',W/2,y,24,gold,true,'center');y+=53;
   const {parts,winSide,w,names,n,winner}=score,h=n*32+174;
   ['A','B'].forEach((side,i)=>{
    const x=P+i*(w+18),cx=x+w/2,won=winSide===side,lost=!!winSide&&!won;
@@ -8121,7 +8139,7 @@ document.addEventListener('click',async e=>{
  try{
   const req=(await get(ref(db,'v3/accessRequests/'+uid))).val();
   if(!req)throw Error('Request is no longer pending.');
-  if(b.hasAttribute('data-mba763-reject')){if(confirm('Reject request from '+(req.name||req.email||uid)+'?'))await remove(ref(db,'v3/accessRequests/'+uid));return;}
+  if(b.hasAttribute('data-mba763-reject')){if(confirm('Reject request from '+(req.name||req.email||uid)+'?'))await set(ref(db,'v3/accessRequests/'+uid),null);return;}
   const role=mba762RequestedRole(req),tid=req.tournamentId,t=store.tournaments.find(x=>x.id===tid);
   if(!role||!t)throw Error('Choose Customize & Approve to select a tournament.');
   const old=(await get(ref(db,'v3/access/'+uid))).val();
