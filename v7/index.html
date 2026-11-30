@@ -907,7 +907,7 @@ body.mba-v75-live-only>*:not(#mba-v75-live-root):not(script){display:none!import
 #mba756-save-dialog .mba759-actions button:disabled{opacity:.5;cursor:default}
 #mba756-save-dialog .mba759-details{font-size:13px;color:#475569}
 .mba759-list-share{margin-top:7px;align-self:flex-start}
-</style><style>.mba761-denied-tab{display:none!important}</style></head>
+</style><style>.mba761-denied-tab{display:none!important}</style><style>.mba762-live-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.mba762-live-tabs button{flex:1 1 auto;border:1px solid #64748b;background:#1e293b;color:#fff;padding:10px 12px;border-radius:9px;font-weight:650}.mba762-live-tabs button[aria-pressed=true]{background:#e5ecfa;color:#14243c}.mba762-table-scroll{overflow-x:auto}.mba762-request{margin-top:18px}.mba762-request form{display:grid;gap:10px}.mba762-request[hidden],.mba762-request form[hidden]{display:none!important}.mba-v75-live-only .mba762-request{background:#17243b;color:#fff;border:1px solid #43536c}.mba-v75-live-only .mba762-request label,.mba-v75-live-only .mba762-request small{color:#e2e8f0}.mba-v75-live-only .mba762-request select{background:#fff;color:#17243b}</style></head>
 <body><header><div class="container header-top"><div class="brand-head"><span class="brand-mark" aria-hidden="true">🏸</span><h1>MBA Tournaments</h1><p>Badminton Tournament Manager</p><span class="mba-maker-credit">App created by <strong>Usthad</strong></span></div></div>
 <div class="container mba-header-controls noprint" aria-label="Display preferences and time"><label class="mba-ui-control"><span>🎨 Color Theme</span><select id="mba-theme-select" aria-label="Color Theme"><option value="classic">Classic Blue</option><option value="light">Light</option><option value="dark">Dark</option><option value="navy">Navy &amp; Gold</option></select></label><label class="mba-ui-control"><span>🌐 Language</span><select id="mba-lang-select" aria-label="Language"><option value="en">English</option><option value="ml">മലയാളം</option></select></label><div class="mba-clock" role="timer" aria-label="Current time"><span class="mba-clock-label">🕒 Time</span><strong id="mba-clock-time">--:--:--</strong></div><button id="mba-global-share-link" class="btn mba-global-share-link noprint" type="button" title="Copy live Production app link">↗ Share App Link</button></div></header>
 <main class="container">
@@ -1791,12 +1791,12 @@ function beginSession(user){
  authState();render();if(!user){mbaStartNoticeWatch(null,gen);mbaV34InitVisibility(null,gen);if(mbaGalleryOff){try{mbaGalleryOff()}catch{}mbaGalleryOff=null}mbaGalleryTournament='';mbaGalleryItems={};mbaUmpire=null;mbaRenderUmpire();return;}
  ownRequestUnsubscribe=onValue(ref(db,'v3/accessRequests/'+user.uid),snap=>{
   if(gen!==authGeneration)return;
-  ownEditingRequest=snap.val();ownRequestLoaded=true;updateOwnRequestUi();mbaApplyLanguage();
+  ownEditingRequest=snap.val();ownRequestLoaded=true;updateOwnRequestUi();mba762RefreshRequestUi();mbaApplyLanguage();
  },err=>{
   if(gen!==authGeneration)return;
   ownRequestLoaded=false;const info=document.getElementById('mba-request-state');
   if(info)info.textContent='Could not check requests: '+errText(err);
-  updateOwnRequestUi();
+  updateOwnRequestUi();mba762RefreshRequestUi();
  });
  const on=(path,cb)=>{stopListeners.push(onValue(ref(db,path),s=>{if(gen===authGeneration)cb(s.val())},e=>{if(gen!==authGeneration)return;readError=errText(e);render();document.getElementById('auth-message').textContent='Database error: '+readError}))};
  on('admins/'+user.uid,v=>{legacySuper=v?.active===true&&v?.role==='super';authState();syncTournamentListeners();watchFinance();render();if(isSuper())watchAccess();else clearAccess()});
@@ -2006,8 +2006,9 @@ function accessView(){if(!isSuper())return card('User Roles','<p>Only Super Admi
     <p class="mba-user-uid"><b>UID:</b> ${userId}</p>
     <button class="btn primary" type="button" data-action="manage-user" data-id="${userId}">✏ Edit User Role &amp; Rights</button></div></details></div>`;
  }).join('');
- const req=Object.entries(accessRequests).map(([id,x])=>`<tr><td>${esc(x.email||id)}<small>${esc(x.name||'')} · ${esc(x.note||'')}</small></td><td><button class="btn" data-action="manage-user" data-id="${esc(id)}" type="button">Set Rights</button></td></tr>`).join('');
- const selected=editor?.kind==='access'?editor.id:'';const existing=accessList[selected]||{};const selectedScopes=selected?(accessScopesByUid[selected]||{}):{};
+ const req=Object.entries(accessRequests).map(([id,x])=>`<tr><td><b>${esc(x.name||x.email||id)}</b><small>${esc(x.email||'')} · ${esc(mba762RequestedRole(x)?mbaV372RoleLabels[mba762RequestedRole(x)]:'Access request')}${x.tournamentId?' · '+esc(store.tournaments.find(t=>t.id===x.tournamentId)?.name||'Tournament unavailable'):''}</small></td><td><button class="btn primary" data-action="manage-user" data-id="${esc(id)}" type="button">Review &amp; Approve</button></td></tr>`).join('');
+ const selected=editor?.kind==='access'?editor.id:'',request=accessRequests[selected],savedUser=accessList[selected];
+ const existing=mba762ApprovalDefaults(savedUser,request);const selectedScopes=selected?(accessScopesByUid[selected]||{}):{};
  const editingExisting=!!selected;
  const activePermissions=Object.entries(existing.permissions||{}).filter(([,v])=>v).map(([k])=>k);
  const userFormIntro=editingExisting?`<div class="notice"><b>Editing existing account:</b> ${esc(existing.email||selected)}<br><small>UID: ${esc(selected)} — locked to protect this user's role.</small></div>`:`<div class="notice"><b>Adding a different account</b><br><small>Paste that person's own Firebase UID. An email address is only a label; it does not identify the account.</small></div>`;
@@ -2015,14 +2016,16 @@ function accessView(){if(!isSuper())return card('User Roles','<p>Only Super Admi
  ${userFormIntro}
  ${field('Firebase User UID (from their Copy UID button)','userUid',selected,'text',editingExisting?'required readonly maxlength="128"':'required maxlength="128" autocapitalize="off" spellcheck="false"')}
  ${field('User email (label)','userEmail',existing.email||accessRequests[selected]?.email||'','email','maxlength="160"')}
- ${field('👨‍⚖️ Umpire Name (for Scorer dropdown)','umpireName',existing.umpireName||'','text','maxlength="80" placeholder="e.g. Ameen"')}
+ ${field('👨‍⚖️ Umpire Name (for Scorer dropdown)','umpireName',existing.umpireName||request?.name||'','text','maxlength="80" placeholder="e.g. Ameen"')}
  <label class="field"><span>Role Preset (automatically fills rights; you can customize them)</span><select name="role" id="role-preset">${Object.keys(rolePresets).map(role=>`<option value="${esc(role)}" ${existing.role===role?'selected':''}>${esc(mbaV372RoleLabels[role]||role)}</option>`).join('')}</select></label>
  <label class="choice"><input name="active" type="checkbox" ${existing.active===false?'':'checked'}> Account role active</label>
+ <label class="choice"><input name="liveFixturesRead" type="checkbox" ${existing.permissions?.liveFixturesRead===true?'checked':''}> Live View — Show Fixtures / Upcoming Matches (read only)</label>
+ ${request?'<p class="helper">Requested role: '+esc(mbaV372RoleLabels[mba762RequestedRole(request)]||'Access')+'. Review permissions and select the tournament before approval.</p>':''}
  <label class="field"><span>🖨 A4 Print / Print Center — Show or Hide for this user</span><select name="printAccess"><option value="hide" ${existing.permissions?.printView===true?'':'selected'}>HIDE — default (no print menu)</option><option value="show" ${existing.permissions?.printView===true?'selected':''}>SHOW — allow printing</option></select><small class="helper">This affects only this user's print buttons and menu. Super Admin always has Print access. Viewers cannot access private data through printing.</small></label>
  <div class="checklist"><details class="mba-perm-group mba-perm-collapsible" open><summary>🏸 Scoring</summary><div class="mba-perm-options">${permissionsList.filter(([key])=>['scoresWrite','umpireEdit','umpireDelete','umpireJump'].includes(key)).map(([key,label])=>`<label class="choice"><input name="perm" type="checkbox" value="${esc(key)}" ${existing.permissions?.[key]?'checked':''}> ${esc(label)}</label>`).join('')}</div></details><details class="mba-perm-group mba-perm-collapsible" open><summary>🏆 Tournaments & Teams</summary><div class="mba-perm-options">${permissionsList.filter(([key])=>['teamsWrite','categoriesWrite','fixturesWrite','settingsWrite','tournamentWrite'].includes(key)).map(([key,label])=>`<label class="choice"><input name="perm" type="checkbox" value="${esc(key)}" ${existing.permissions?.[key]?'checked':''}> ${esc(label)}</label>`).join('')}</div></details><details class="mba-perm-group mba-perm-collapsible" open><summary>💰 Finance</summary><div class="mba-perm-options">${permissionsList.filter(([key])=>['paymentsRead','paymentsWrite','financeRead','financeWrite','feesWrite','financeDashboardRead'].includes(key)).map(([key,label])=>`<label class="choice"><input name="perm" type="checkbox" value="${esc(key)}" ${existing.permissions?.[key]?'checked':''}> ${esc(label)}</label>`).join('')}</div></details><details class="mba-perm-group mba-perm-collapsible" open><summary>🛡 User Management</summary><div class="mba-perm-options">${permissionsList.filter(([key])=>['mobileRead','usersWrite'].includes(key)).map(([key,label])=>`<label class="choice"><input name="perm" type="checkbox" value="${esc(key)}" ${existing.permissions?.[key]?'checked':''}> ${esc(label)}</label>`).join('')}</div></details></div>
  <section class="full"><h4>🏆 Per-Tournament View / Edit Access</h4><p class="scope-help"><b>IMPORTANT:</b> For each permitted tournament, tick View to see it and Edit to change scores, teams or finance entries. Selecting Admin or Finance Manager alone will NOT grant tournament access. Only Super Admin can change this. Changes update online after Save.</p>
  <div class="scope-grid">${store.tournaments.map(t=>{const scope=selectedScopes[t.id]||{};return `<div class="scope-line"><b>${esc(t.name)}</b><label class="choice"><input type="checkbox" name="scopeView" value="${esc(t.id)}" ${scope.view||scope.edit?'checked':''}> View</label><label class="choice"><input type="checkbox" name="scopeEdit" value="${esc(t.id)}" ${scope.edit?'checked':''}> Edit</label></div>`}).join('')||'<p>No tournaments yet</p>'}</div></section>
- <div class="actions"><button type="button" data-action="new-access-user" class="btn">➕ Assign Different User</button><button type="button" data-action="apply-role-preset" class="btn">Reset Rights to Selected Role</button><button class="btn primary" type="submit">Save Only This User</button></div><details class="mba-control-help"><summary>ℹ️ How do these buttons work? / ഉപയോഗം</summary><p><b>Assign Different User:</b> Clear the editor and enter another person's UID.</p><p><b>Reset Rights:</b> Fill the checkboxes from the selected Role Preset; this is not saved until you press Save.</p><p><b>Save Only This User:</b> Update only the UID currently being edited.</p></details>
+ <div class="actions"><button type="button" data-action="new-access-user" class="btn">➕ Assign Different User</button><button type="button" data-action="apply-role-preset" class="btn">Reset Rights to Selected Role</button><button class="btn primary" type="submit">${request?'Approve &amp; Save':'Save Only This User'}</button></div><details class="mba-control-help"><summary>ℹ️ How do these buttons work? / ഉപയോഗം</summary><p><b>Assign Different User:</b> Clear the editor and enter another person's UID.</p><p><b>Reset Rights:</b> Fill the checkboxes from the selected Role Preset; this is not saved until you press Save.</p><p><b>Save Only This User:</b> Update only the UID currently being edited.</p></details>
  <p class="helper">Original Super Admin access under admins/&lt;uid&gt; is preserved. Grant Super Admin rights only to trusted committee owners.</p></form>`;
  const bulkPanel=`<section class="mba-bulk-access noprint"><h3>👥 Bulk User Management</h3><details class="mba-control-help"><summary>ℹ️ What do these buttons do? / ബട്ടണുകളുടെ ഉപയോഗം</summary><p><b>Select / Clear All:</b> Mark or unmark non-Super users.</p><p><b>Add / Remove Permission:</b> Give or revoke the selected right for checked users. Tournament View/Edit scope is managed separately under Edit User.</p><p><b>Delete Selected Access:</b> Revoke access for checked users only.</p><p><b>Delete All Non-Super Access:</b> Revoke managed access for every non-Super user, after two confirmations. It does not delete Firebase login accounts.</p></details><p class="mba-bulk-note">Select the checkboxes in the Users list above. The original Super Admin and Super roles are protected. Changes affect only access records, not Firebase Authentication accounts.</p><div class="mba-bulk-tools"><button type="button" class="btn" data-action="mba-bulk-select-all">☑ Select / Clear All</button><select id="mba-bulk-perm" aria-label="Permission to add or remove">${[
  {name:'🏸 Scoring',keys:['scoresWrite','umpireEdit','umpireDelete','umpireJump']},
@@ -2146,6 +2149,7 @@ async function accessSubmit(data){
  if(permitted.has('paymentsRead')&&permitted.has('financeRead')&&!permitted.has('financeDashboardRead'))throw Error('Full accounts could be reconstructed by combining ledgers. Choose Full Finance Dashboard explicitly, or only one ledger.');
  const permissions=Object.fromEntries(permissionsList.map(([key])=>[key,permitted.has(key)]));
  permissions.printView=String(data.get('printAccess')||'hide')==='show';
+ permissions.liveFixturesRead=data.has('liveFixturesRead');
  if(role==='viewer'&&(data.getAll('scopeEdit').length||permitted.size))throw Error('Viewer Only cannot have edit or finance permissions. Choose a different role first.');
  if(role==='super'&&!confirm('Give this person FULL Super Admin control, including Finance and all user permissions?')){mba756CloseDialog();render();return}
  const views=new Set(data.getAll('scopeView').map(String)),edits=new Set(data.getAll('scopeEdit').map(String));
@@ -2178,6 +2182,7 @@ async function accessSubmit(data){
  accessList[uidString]=saved.val();accessScopesByUid[uidString]=verifiedScopes.val()||{};
  const enabled=permissionsList.filter(([k])=>saved.val().permissions?.[k]===true).map(([k,label])=>k==='mobileRead'?'Show Mobile Number':label);
  if(saved.val().permissions?.printView===true)enabled.push('A4 Print');
+ if(saved.val().permissions?.liveFixturesRead===true)enabled.push('Live View Fixtures');
  const mobileEnabled=role==='super'?'Always allowed for Super Admin':!record.active?'Account inactive':role==='viewer'?'Hidden':permissions.mobileRead?'Allowed (assigned tournaments only)':'Hidden';
  const scopeCount=Object.keys(userScopes).length;
  editor=null;notice='Saved & verified for '+(email||uidString)+'. Other user accounts were not changed.';
@@ -7275,11 +7280,31 @@ function mbaV75LiveResults(t){
   return `<div class="mba-v75-result-row"><span><b>${esc(names[0])}</b> vs <b>${esc(names[1])}</b><small>${esc(c?.name||'')}</small></span><span>${esc(score)}<small>🏆 ${esc(names[win==='a'?0:1])}</small></span></div>`;
  }).join('');
 }
+function mba762LeagueCategories(t){
+ return (t?.categories||[]).filter(c=>['league','combined'].includes(effectiveFormat(t,c)));
+}
 function mbaV75LiveStandings(t){
- const rows=mbaTeamOverallData(t);
- if(!t.fixtures.some(m=>m.stage==='league'))return '<p class="mba-v75-muted">League Points Table is not applicable to knockout-only tournaments.</p>';
- return `<table class="mba-v75-table"><thead><tr><th>Team</th><th>Played</th><th>Won</th><th>Points</th></tr></thead>
-  <tbody>${rows.map(row=>`<tr><td>${esc(row.name)}</td><td>${row.p}</td><td>${row.w}</td><td><b>${row.pts}</b></td></tr>`).join('')||'<tr><td colspan="4">No teams yet</td></tr>'}</tbody></table>`;
+ return mba762LeagueCategories(t).map(c=>{
+  const groups=c.groups?.length?[{id:null,name:'General'},...c.groups]:[{id:undefined,name:''}];
+  return groups.map(g=>{
+   const rows=standings(t,c.id,g.id);if(!rows.length)return '';
+   return `<h3>${esc(c.name)}${g.name?' · '+esc(g.name):''}</h3><div class="mba762-table-scroll"><table class="mba-v75-table"><thead><tr><th>Entry</th><th>P</th><th>W</th><th>L</th><th>PTS</th></tr></thead><tbody>${rows.map(row=>`<tr><td>${esc(entryLabel(t,c,row.id))}</td><td>${row.p}</td><td>${row.w}</td><td>${row.l}</td><td><b>${row.pts}</b></td></tr>`).join('')}</tbody></table></div>`;
+  }).join('');
+ }).join('')||'<p class="mba-v75-muted">No league entries yet.</p>';
+}
+function mba762LiveFixturesAllowed(t){
+ return !!t&&viewScope(t.id)&&(isSuper()||(accessRecord?.active===true&&accessRecord.permissions?.liveFixturesRead===true));
+}
+function mba762LiveFixtures(t){
+ if(!mba762LiveFixturesAllowed(t))return '';
+ const rows=t.fixtures.filter(m=>{const r=t.results?.[m.id];return !r||r.mode==='live'||!scoreWinner(r,effectiveRules(t,lookup(t,m.categoryId),m));}).sort((a,b)=>(a.slot||0)-(b.slot||0)||(a.court||0)-(b.court||0));
+ return rows.map(m=>{const c=lookup(t,m.categoryId),names=participants(t,m),live=t.results?.[m.id]?.mode==='live';
+ return `<article class="mba-v75-live-match"><div class="mba-v75-match-sub">${esc(c?.name||'Match')} · ${esc(m.stage==='knockout'?koRoundLabel(t,m):'League')} · Court ${esc(m.court||'—')} · Slot ${esc(m.slot||'—')}</div><div class="mba-v75-live-pair"><b>${esc(names[0]||'TBD')}</b><span>VS</span><b>${esc(names[1]||'TBD')}</b></div><small>${live?'Live now':m.a&&m.b?'Upcoming':'Waiting for previous round'}</small></article>`;
+ }).join('')||'<p class="mba-v75-muted">No upcoming matches.</p>';
+}
+let mba762LiveTab='live',mba762LiveTabKey='';
+function mba762LiveTabs(t){
+ const tabs=['live','results'];if(mba762LeagueCategories(t).length)tabs.push('points');if(mba762LiveFixturesAllowed(t))tabs.push('fixtures');return tabs;
 }
 function mbaV75RenderLive(){
  let host=document.getElementById('mba-v75-live-root');
@@ -7290,15 +7315,19 @@ function mbaV75RenderLive(){
  if(!show)return;
  const t=active(),matches=t?.fixtures.filter(m=>m.a&&m.b&&t.results?.[m.id]?.mode==='live')||[];
  const selectable=store.tournaments.map(x=>`<option value="${esc(x.id)}" ${x.id===t?.id?'selected':''}>${esc(x.name)}</option>`).join('');
+ const key=(authUser?.uid||'')+'|'+(t?.id||'');if(key!==mba762LiveTabKey){mba762LiveTabKey=key;mba762LiveTab='live';}
+ const tabs=mba762LiveTabs(t);if(!tabs.includes(mba762LiveTab))mba762LiveTab='live';
+ const names={live:'Live Scores',results:'Results',points:'Points Table',fixtures:'Fixtures'};
+ const panels={live:matches.length?matches.map(m=>mbaV75LiveCard(t,m)).join(''):'<p class="mba-v75-muted">No live match right now.</p>',results:t?mbaV75LiveResults(t):'No results available',points:tabs.includes('points')?mbaV75LiveStandings(t):'',fixtures:tabs.includes('fixtures')?mba762LiveFixtures(t):''};
  host.innerHTML=`<header class="mba-v75-live-header"><h1>🏸 ${t?esc(t.name):'MBA Badminton Tournament'}</h1>
   <span class="mba-v75-live-pill">● LIVE VIEW</span></header>
   <div class="mba-v75-live-body">
    <div class="mba-v75-live-controls"><label>🏆 Tournament <select id="mba-v75-live-tournament">${selectable}</select></label>
-    <div class="mba-v75-live-ctrl-actions">${isSuper()||accessRecord?.role!=='viewer'?'<button type="button" data-mba-v75-live-exit>Exit Live View</button>':''}<button type="button" data-mba-v75-logout>Logout</button></div>
+    <div class="mba-v75-live-ctrl-actions">${!mbaV75ViewerForced()?'<button type="button" data-mba-v75-live-exit>Exit Live View</button>':''}<button type="button" data-mba-v75-logout>Logout</button></div>
    </div>
-   <section><h2>🔴 Live Match Scores</h2>${matches.length?matches.map(m=>mbaV75LiveCard(t,m)).join(''):'<div class="mba-v75-live-match"><p class="mba-v75-muted">No live match right now · അടുത്ത മത്സരം തുടങ്ങിയിട്ടില്ല</p></div>'}</section>
-   <section><h2>🏆 Points Table</h2><div class="mba-v75-live-panel">${t?mbaV75LiveStandings(t):'No tournament selected'}</div></section>
-   <section><h2>📋 Results</h2><div class="mba-v75-live-panel">${t?mbaV75LiveResults(t):'No results available'}</div></section>
+   <div class="mba762-live-tabs" aria-label="Live View tabs">${tabs.map(k=>`<button type="button" data-mba762-live-tab="${k}" aria-pressed="${k===mba762LiveTab}">${names[k]}</button>`).join('')}</div>
+   <section><h2>${names[mba762LiveTab]}</h2><div class="mba-v75-live-panel">${panels[mba762LiveTab]}</div></section>
+   ${mba762RequestPanel()}
    <footer>App created by Usthad · Viewer-only · No editing controls</footer>
   </div>`;
 }
@@ -7984,6 +8013,53 @@ document.addEventListener('click',e=>{
  if(!tab||!authUser||!remoteReady||isSuper())return;
  if(!mba761CurrentPages().has(tab.dataset.page)){e.preventDefault();e.stopImmediatePropagation();}
 },true);
+/* Request access: existing v3/accessRequests UID-scoped path; no automatic role grant. */
+function mba762RequestedRole(r){
+ return ['umpire','scorer','viewer'].includes(r?.requestedRole)?r.requestedRole:'';
+}
+function mba762ApprovalDefaults(saved,request){
+ const requested=mba762RequestedRole(request);
+ if(!requested||saved?.role==='super'||(saved?.active&&saved.role!=='viewer'))return saved||{};
+ return {...(saved||{}),role:requested,active:true,permissions:{...(rolePresets[requested]||{}),liveFixturesRead:saved?.permissions?.liveFixturesRead===true}};
+}
+function mba762RequestPanel(){
+ if(!authUser||isSuper()||(accessRecord?.active&&accessRecord.role!=='viewer'))return '';
+ return `<section class="mba762-request card"><h3>Request Access</h3><form data-mba762-request><label>Request as<select name="role"><option value="umpire">Umpire</option><option value="scorer">Scorer</option><option value="viewer">Viewer</option></select></label><button type="submit" class="btn primary" ${!ownRequestLoaded||ownEditingRequest?'disabled':''}>Send Request to Super Admin</button></form><small class="mba762-request-status" role="status"></small></section>`;
+}
+function mba762RefreshRequestUi(){
+ for(const panel of document.querySelectorAll('.mba762-request')){
+  const f=panel.querySelector('form'),status=panel.querySelector('.mba762-request-status');if(!f||!status)continue;
+  const pending=!!ownEditingRequest,ready=ownRequestLoaded;
+  f.hidden=pending;f.querySelector('button').disabled=!ready||pending||f.dataset.busy==='yes';
+  status.textContent=pending?'Request pending Super Admin approval'+(mba762RequestedRole(ownEditingRequest)?' · '+mbaV372RoleLabels[mba762RequestedRole(ownEditingRequest)]:''):!ready?'Checking request status…':accessRecord?.active?'Current role: '+(mbaV372RoleLabels[accessRecord.role]||accessRecord.role):'Sign-in details are sent automatically.';
+ }
+}
+document.addEventListener('submit',async e=>{
+ const f=e.target.closest('[data-mba762-request]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();
+ if(!authUser||isSuper()||!ownRequestLoaded||ownEditingRequest||f.dataset.busy)return;
+ const user=authUser,role=String(new FormData(f).get('role')||'');
+ if(!['umpire','scorer','viewer'].includes(role))return;
+ f.dataset.busy='yes';mba762RefreshRequestUi();
+ try{
+  const path=ref(db,'v3/accessRequests/'+user.uid);
+  const tx=await runTransaction(path,current=>current?undefined:{email:String(user.email||''),name:String(user.displayName||user.email||''),note:'Requested role: '+role,requestedRole:role,tournamentId:active()?.id||'',requestedAt:Date.now()},{applyLocally:false});
+  if(!tx.committed)throw Error('A request is already pending.');
+  if(authUser?.uid===user.uid){ownEditingRequest=tx.snapshot.val();mba762RefreshRequestUi();}
+ }catch(err){if(authUser?.uid===user.uid)alert('Request: '+errText(err));}
+ finally{delete f.dataset.busy;mba762RefreshRequestUi();}
+},true);
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-mba762-live-tab]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
+ if(!mbaV75LiveRequested()||!mba762LiveTabs(active()).includes(b.dataset.mba762LiveTab))return;
+ mba762LiveTab=b.dataset.mba762LiveTab;mbaV75RenderLive();mba762RefreshRequestUi();
+},true);
+const mba762BeforeRender=render;
+render=function(){
+ mba762BeforeRender();
+ const main=document.getElementById('view');
+ if(main&&!mbaV75LiveRequested()&&page==='tournaments'&&authUser&&!isSuper()&&!main.querySelector('.mba762-request'))main.insertAdjacentHTML('beforeend',mba762RequestPanel());
+ mba762RefreshRequestUi();
+};
 mbaV7InstallNavigation();
 mbaV71AddNavigationShortcuts();
 
