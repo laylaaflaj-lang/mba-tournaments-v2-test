@@ -1707,7 +1707,7 @@ function tournamentToDb(t){
  return {meta,teams:makeMap(teams),categories:makeMap(categories),fixtures:makeMap(fixtures),results:results||{}};
 }
 function dbToTournament(rec,id){
- const x=dataObj(rec),meta=dataObj(x.meta);
+ const x=deep(dataObj(rec)),meta=dataObj(x.meta);
  const arrays=o=>Object.values(dataObj(o));
  const t={...meta,id,teams:arrays(x.teams).map(team=>({...team,players:team.players||[]})),categories:arrays(x.categories).map(c=>({...c,groups:c.groups||[],entrants:c.entrants||[]})),fixtures:arrays(x.fixtures).sort((a,b)=>(a.slot||0)-(b.slot||0)||a.court-b.court),results:dataObj(x.results),settings:meta.settings||{printOrientation:'landscape',printFontSize:17,minRestSlots:1}};
  for(const c of t.categories)if(t.fixtures.some(m=>m.stage==='knockout'&&m.categoryId===c.id))try{for(const p of mba766BracketPlan(t,c.id)){if(!p.conflict){p.match.a=p.a;p.match.b=p.b;}}}catch(e){console.warn('Knockout advancement needs admin review:',e.message)}
@@ -3667,7 +3667,7 @@ document.addEventListener('click',async event=>{
    if(!isSuper())throw Error('Only Super Admin may reset all umpire ticks. Regular Scorer: − Undo exactly one point.');
    if(!mbaUmpire||!(can('scoresWrite')&&editScope(active()?.id)))throw Error('Score Edit permission required.');
    if(!confirm('Reset the current umpire ticks to 0–0? Saved Firebase result will NOT be deleted.'))return;
-   mbaUmpire.a=0;mbaUmpire.b=0;mbaSaveDraft();mbaRenderUmpire();return;
+   mbaUmpire.a=0;mbaUmpire.b=0;mbaSaveDraft();mbaRenderUmpire();mbaKPublishPoint();return;
   }
   if(b.id==='mba36-delete-final'){
    const tid=mbaUmpire?.tournamentId,mid=mbaUmpire?.matchId,t=active();
