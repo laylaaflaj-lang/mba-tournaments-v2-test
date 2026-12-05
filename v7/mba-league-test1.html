@@ -8856,7 +8856,7 @@ function mba776Generate(t,k){
  need(!mba776Matches(t,k).length,'Fixtures already exist. Reset draw explicitly first.');
  const scratch={...t,categories:[cat],fixtures:[],results:{}},list=scheduleLeague(scratch),offset=Math.max(0,...t.fixtures.map(m=>+m.slot||0));
  t.fixtures.push(...list.map(m=>({...m,slot:m.slot+offset,order:(m.slot+offset)*t.courts+m.court})));
- need(!fixturesCheck(t).length,'Invalid fixture schedule.');
+ const generatedCats=t.categories.filter(c=>t.fixtures.some(m=>m.categoryId===c.id));const check=fixturesCheck({...t,categories:generatedCats});need(check.valid,'Invalid fixture schedule: '+check.problems.join('; '));
 }
 const mba776BaseStandings=standings;
 standings=function(t,cid,gid){
