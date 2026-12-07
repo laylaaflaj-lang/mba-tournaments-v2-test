@@ -2121,6 +2121,7 @@ const canPrint=()=>!!(authUser&&remoteReady&&!readError&&active()&&(isSuper()||(
 /* A Viewer account must never receive finance values, statuses, reports, or navigation. */
 const allowedToEdit=()=>!!(authUser&&remoteReady&&!readError&&(isSuper()||permissionsList.some(([k])=>!k.endsWith('Read')&&can(k))));
 function authorized(action){
+ if(active()?.mbaLeague?.teamLeague&&['new-team','edit-team','remove-team','new-category','remove-category','new-group','rename-group','remove-group','add-entry','remove-entry','shuffle','knockout','clear-knockout'].includes(action))return false;
  const mapping={
   'edit-tournament':'settingsWrite','new-tournament':'tournamentWrite','delete-tournament':'tournamentWrite',
   'new-team':'teamsWrite','edit-team':'teamsWrite','remove-team':'teamsWrite',
@@ -9694,7 +9695,7 @@ function mba785Bar(){
  const t=active(),main=document.querySelector('body > main.container'),v=document.getElementById('view');if(!main||!v)return;
  let bar=document.getElementById('mba785-bar');if(!bar){bar=document.createElement('section');bar.id='mba785-bar';bar.className='noprint';}
  const notices=document.getElementById('mba-important-notices');
- if(notices&&notices.parentElement===main)notices.after(bar);else main.insertBefore(bar,v);
+ main.insertBefore(bar,v);
  const dir=mba785Directory&&isSuper();
  bar.innerHTML=dir?'<strong>Other tournaments<small>Organizer tools · selected event only</small></strong><button class="mba785-back" data-mba785="back">← Back to tournament</button>'+(page!=='tournaments'?'<button data-mba785-page="tournaments">Management home</button>':'')+'<select aria-label="Select tournament" data-mba785-select>'+store.tournaments.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===t.id?'selected':'')+'>'+esc(x.name)+' · '+esc(dateShow(x.date))+'</option>').join('')+'</select>':'<strong>'+esc(t.name)+'<small>'+esc(dateShow(t.date))+' · '+esc(page==='tournaments'?'Event home':page)+'</small></strong>'+(page!=='tournaments'||editor?'<button class="mba785-back" data-mba785-page="tournaments">← Back to tournament</button>':'')+(isSuper()?'<button data-mba785="directory">⌂ Other tournaments</button>':'');
 }
@@ -9976,7 +9977,7 @@ function mba789Build(t){
  }
  t.mbaLeague.teamLeague=true;
  delete t.mbaLeague.overallTie;
- t.format='league';
+ t.format='league';t.rules={...t.rules,winPoints:3,lossPoints:0};for(const c of t.categories)if(c.rules)c.rules={...c.rules,winPoints:3,lossPoints:0};
  mba789ReadyPlan(t);
  mba783Auto(t,mba776Keys(t));
  need(t.fixtures.length===24,'Expected 24 league matches.');
@@ -10074,8 +10075,12 @@ const mba789OldFixture=fixtureView;
 fixtureView=function(t){return t?.mbaLeague?mba789Setup(t)+mba789TiePanel(t)+mba789OldFixture(t):mba789OldFixture(t);};
 const mba789OldGroup=groupView;
 groupView=function(t){return t?.mbaLeague&&isSuper()?mba789Setup(t)+mba789OldGroup(t):mba789OldGroup(t);};
+const mba789OldCategory=categoryView;
+categoryView=function(t){if(t?.mbaLeague?.teamLeague)return card('Categories · Manual Team League',mba776Keys(t).map(k=>{const c=mba776Cat(t,k);return c?'<details><summary>'+esc(c.name)+'</summary>'+c.entrants.map(e=>'<p>'+esc(entryLabel(t,c,e.id))+'</p>').join('')+'</details>':'';}).join('')+'<p class="helper">Use Rules or Fixtures → Scoring Rules to change targets. Unlock team assignments to edit category membership.</p>');return mba789OldCategory(t);};
 const mba789OldOverall=mbaTeamOverallData;
 mbaTeamOverallData=function(t){return t?.mbaLeague?mba789Stats(t).rows:mba789OldOverall(t);};
+const mba789OldCategoryStandings=standings;
+standings=function(t,cid,gid){if(!t?.mbaLeague?.teamLeague)return mba789OldCategoryStandings(t,cid,gid);const copy={...t,rules:{...t.rules,winPoints:3,lossPoints:0},categories:t.categories.map(c=>({...c,rules:{...c.rules,winPoints:3,lossPoints:0}})),fixtures:t.fixtures.filter(m=>!m.mbaLeagueExtra)};return mba789OldCategoryStandings(copy,cid,gid);};
 const mba789OldStandings=standingsView;
 standingsView=function(t){
  if(!t?.mbaLeague)return mba789OldStandings(t);
@@ -10100,7 +10105,7 @@ reportData=function(t,kind,c,g){
 };
 function mba789Notices(){
  const host=document.getElementById('mba-important-notices'),main=document.querySelector('body > main.container'),view=document.getElementById('view');if(!host||!main||!view||!authUser||mbaV75LiveRequested())return;
- const has=!!host.querySelector('.mba-announcement'),manage=mbaMakerCanNotice();
+ const has=!!host.querySelector('.mba-announcement'),manage=mbaMakerCanNotice();if(has||manage)host.hidden=false;
  host.classList.toggle('mba789-empty',!has&&!manage);host.classList.toggle('mba789-bottom',!has&&manage);
  const bar=document.getElementById('mba785-bar');
  if(has&&bar&&bar.parentNode===main)main.insertBefore(host,bar);else if(!has&&host!==view.nextElementSibling)view.after(host);
