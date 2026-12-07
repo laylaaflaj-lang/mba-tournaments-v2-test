@@ -2562,7 +2562,7 @@ function financeView(t){
  return `${full?`<section class="card"><h2>💰 Full Finance Dashboard · ${esc(t.name)}</h2><p class="helper">Super Admin has specifically granted the full finance view. Projected surplus is not cash already available.</p>${cards}</section>`:`<section class="card"><h2>💰 Finance · Limited Access</h2><p class="helper">You can access only the specific payment or expense functions granted by the Super Admin. Full income, expenditure, profit, collector balances and aggregate dashboard are private.</p></section>`}${config}${playerTable}${canPay?card('Record Payment',receiptForm(t)):''}${receiptsTable}${canFin?card('Record Expense',expenseForm()):''}${expenseTable}${categoryTotals}${collector}${transfer}${transferRegister}`;
 }
 function accessView(){if(!isSuper())return card('User Roles','<p>Only Super Admin can manage user permissions. To request access, share your User UID with the organizer, who can grant permissions manually.</p>');
- const list=Object.entries(accessList).sort((a,b)=>String(a[1].email||'').localeCompare(String(b[1].email||''))).map(([id,x])=>{
+ const list=Object.entries(accessList).filter(([id,u])=>u?.mbaStatus!=='dismissed').sort((a,b)=>String(a[1].email||'').localeCompare(String(b[1].email||''))).map(([id,x])=>{
    const protectedUser=id===authUser?.uid||x.role==='super';
    const scopes=Object.values(accessScopesByUid[id]||{});
    const assigned=scopes.filter(v=>v?.view||v?.edit).length;
@@ -2718,7 +2718,7 @@ async function accessSubmit(data){
  // Critical: editing user A must never silently change user B or overwrite another UID.
  const editingUid=editor?.kind==='access'?String(editor.id||''):'';
  if(editingUid && uidString!==editingUid)throw Error('You are editing a different user. Use Assign Different User to start a clean form.');
- if(!editingUid && accessList[uidString])throw Error('This UID already has a saved role. Use the Edit button in Users with Explicit Permissions to change it.');
+ if(!editingUid && accessList[uidString]&&accessList[uidString].mbaStatus!=='dismissed')throw Error('This UID already has a saved role. Use the Edit button in Users with Explicit Permissions to change it.');
  const email=String(data.get('userEmail')||'').trim().toLowerCase();
  if(email && Object.entries(accessList).some(([otherUid,rec])=>otherUid!==uidString&&String(rec?.email||'').trim().toLowerCase()===email))
    throw Error('This email label already belongs to a different UID. Check which Google account was used; no role was changed.');
@@ -3184,7 +3184,7 @@ function printSheets(t,kind,catId='all',groupId='all'){
 function printView(t){
  if(!canPrint())return card('Print Center','<p>You do not have print access. Ask Super Admin if printing is needed.</p>');
  if(printCategory!=='all'&&!t.categories.some(c=>c.id===printCategory)){printCategory='all';printGroup='all'}
- const options=[['team-overall','Overall Team Points'],['fixtures','Fixtures'],['results','Results & Scores'],['standings','Points Tables'],['teams','Teams & Players'],...(canSeePayments()?[['payments','Players Fee & Paid Status']]:[]),...(canSeeExpenses()?[['expenses','Expense Register']]:[]),...(canFullFinance()?[['finance','Full Finance Summary']]:[])];
+ const options=[['team-overall','Overall Team Points'],...(!t.mbaLeague?[['fixtures','Fixtures'],['results','Results & Scores']]:[]),['standings','Points Tables'],['teams','Teams & Players'],...(canSeePayments()&&!t.mbaLeague?[['payments','Players Fee & Paid Status']]:[]),...(canSeeExpenses()?[['expenses','Expense Register']]:[]),...(canFullFinance()?[['finance','Full Finance Summary']]:[])];if(t.mbaLeague&&!options.some(([k])=>k===printReport))printReport='team-overall';
  const groups=printCategory==='all'?[]:lookup(t,printCategory)?.groups||[];
  return card('A4 Print Center',`<div class="print-controls noprint">${selectField('Report','printType',options,printReport)}${selectField('Category','printCat',[['all','All Categories'],...t.categories.map(c=>[c.id,c.name])],printCategory)}${selectField('Group','printGroup',[['all','All Groups'],['general','General'],...groups.map(g=>[g.id,g.name])],printGroup)}${selectField('Orientation','printOrientation',[['landscape','A4 Landscape'],['portrait','A4 Portrait']],t.settings?.printOrientation||'landscape')}${field('Font size (14–24 px)','printSize',t.settings?.printFontSize||17,'number','min="14" max="24"')}<button class="btn primary" type="button" data-action="print-now">🖨 Print All Pages</button></div><p class="helper noprint">Preview pages use the complete A4 paper area with moderate, legible names and repeating headers. Use Chrome's Print settings → Paper A4 / Scale 100% / Margins None, and disable browser headers and footers if they appear.</p><div id="print-preview" class="print-preview">${printSheets(t,printReport,printCategory,printGroup)}</div>`);
 }
@@ -9689,7 +9689,7 @@ function mba784Report(t,kind){
  if(kind==='players'){const seen=new Set(),rows=[];for(const team of t.teams)for(const p of team.players||[]){if(seen.has(p.id))continue;seen.add(p.id);rows.push([rows.length+1,p.name,p.club||'—']);}return {head:['No.','Player','Club'],rows,title:'All players'};}
  return {head:['No.','Team','Players'],rows:t.teams.map((team,i)=>[i+1,team.name,(team.players||[]).map(p=>p.name).join(' & ')]),title:'All teams'};
 }
-function mba784Share(t){if(!canPrint())return '';const p=mba784Pref(t),opts=t.mbaLeague?[['players','All players · by pool'],...mba776Pools.map(k=>['pool-'+k,'Pool '+k]),['pairs','All teams / shuffled pairs'],...mba776Keys(t).map(k=>['pair-'+k,'Teams '+k[0]+'/'+k[1]]),['fixtures','All fixtures']]:[['players','All players'],['pairs','All teams'],['fixtures','All fixtures']];
+function mba784Share(t){if(!canPrint())return '';const p=mba784Pref(t),opts=t.mbaLeague?[['players','All players · by pool'],...mba776Pools.map(k=>['pool-'+k,'Pool '+k]),['pairs','All teams / shuffled pairs'],...mba776Keys(t).map(k=>['pair-'+k,'Teams '+k[0]+'/'+k[1]])]:[['players','All players'],['pairs','All teams'],['fixtures','All fixtures']];
  return '<section class="card mba784-share noprint"><details><summary><b>↗ Share / A4 reports</b></summary><div class="mba784-fields"><label>Report<select data-mba784-report>'+opts.map(([k,v])=>'<option value="'+esc(k)+'" '+(k===(page==='fixtures'?'fixtures':'players')?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><label>Share color<select data-mba784-color>'+Object.keys(mba784Colors).map(k=>'<option '+(k===p.color?'selected':'')+'>'+k+'</option>').join('')+'</select></label><label style="grid-column:1/-1">Display / report title<input data-mba784-title maxlength="100" value="'+esc(p.title)+'"></label></div><label class="choice"><input data-mba784-label type="checkbox" '+(p.label?'checked':'')+'>Show event title on match cards</label><div class="mba784-actions">'+[['print','Print A4'],['pdf','PDF'],['png','PNG'],['share','Share']].map(([k,v])=>'<button type="button" class="btn '+(k==='share'?'primary':'')+'" data-mba784-export="'+k+'">'+v+'</button>').join('')+'</div><small>No mobile or finance fields. Title/color saved on this device.</small></details></section>';
 }
 const mba784OldHome=tournamentView;
@@ -10123,7 +10123,7 @@ function mba789Reset(t){
 }
 function mba789Table(t,compact=false){
  const st=mba789Stats(t),keys=mba776Keys(t);
- const status=st.champion?'Winner · '+st.champion.name:st.stale?'Tie-break requires review / reset':st.complete&&st.leaders.length>2?'More than two tied leaders — organizer decision required':st.complete&&st.leaders.length===2&&!st.resolved?'Tie-break required':!st.ready?'Prepare manual team fixtures':'League in progress';
+ const status=st.champion?'Winner · '+st.champion.name:st.stale?'Tie-break requires review / reset':st.roundPending?'Tie-break round in progress':st.complete&&st.leaders.length>=2?'Tie-break required · '+st.leaders.length+' teams':!st.ready?'Complete team assignments':'League in progress';
  return '<section class="mba789-points"><h2>Overall Team Points · '+st.done+'/24</h2><table><thead><tr><th>#</th><th>Team</th>'+(compact?'':keys.map(k=>'<th>'+esc(k[0]+'/'+k[1])+'</th>').join('')+'<th>Extra</th>')+'<th>P</th><th>W</th><th>PTS</th></tr></thead><tbody>'+st.rows.map((r,i)=>'<tr><td>'+ (st.rows.findIndex(x=>x.pts===r.pts)+1)+'</td><td><b>'+esc(r.name)+'</b></td>'+(compact?'':keys.map(k=>'<td>'+r.by[k]+'</td>').join('')+'<td>'+r.extra+'</td>')+'<td>'+r.p+'</td><td>'+r.w+'</td><td class="mba789-total">'+r.pts+'</td></tr>').join('')+'</tbody></table><p>'+esc(status)+'</p></section>';
 }
 function mba789TiePanel(t){
@@ -10157,7 +10157,7 @@ categoryView=function(t){if(t?.mbaLeague&&(t.mbaLeague.teamLeague||t.mbaLeague.p
 const mba789OldOverall=mbaTeamOverallData;
 mbaTeamOverallData=function(t){return t?.mbaLeague?mba789Stats(t).rows:mba789OldOverall(t);};
 const mba789OldCategoryStandings=standings;
-standings=function(t,cid,gid){if(!t?.mbaLeague?.teamLeague)return mba789OldCategoryStandings(t,cid,gid);const copy={...t,rules:{...t.rules,winPoints:3,lossPoints:0},categories:t.categories.map(c=>({...c,rules:{...c.rules,winPoints:3,lossPoints:0}})),fixtures:t.fixtures.filter(m=>!m.mbaLeagueExtra)};return mba789OldCategoryStandings(copy,cid,gid);};
+standings=function(t,cid,gid){if(!t?.mbaLeague)return mba789OldCategoryStandings(t,cid,gid);const copy={...t,rules:{...t.rules,winPoints:3,lossPoints:0},categories:t.categories.map(c=>({...c,rules:{...c.rules,winPoints:3,lossPoints:0}})),fixtures:t.fixtures.filter(m=>!m.mbaLeagueExtra)};return mba789OldCategoryStandings(copy,cid,gid);};
 const mba789OldStandings=standingsView;
 standingsView=function(t){
  if(!t?.mbaLeague)return mba789OldStandings(t);
@@ -10201,7 +10201,7 @@ document.addEventListener('click',e=>{
   need(mba776Admin(),'Super Admin online access required.');const t=active(),tid=t.id,act=b.dataset.mba789;
   if(act==='build'){mba790Ready(t);if(!confirm('Generate missing fixtures from existing confirmed pairs? Existing scores stay unchanged.'))return;await mba776Save(tid,mba789Build);}
   else if(act==='unlock'){throw Error('Unlock each draw by typing OPEN.');}
-  else if(act==='random'){const keys=mba776Keys(t),key=keys[Math.floor(Math.random()*keys.length)];await mba776Save(tid,x=>mba789Draw(x,key,'Random'));}
+  else if(act==='random'){const keys=mba794Eligible(t);need(keys.length,'No unused category.');const key=keys[Math.floor(Math.random()*keys.length)];await mba776Save(tid,x=>mba789Draw(x,key,'Random'));}
   else if(act==='reset'){if(!confirm('Reset category draw and remove its unscored extra match? League points remain.'))return;await mba776Save(tid,mba789Reset);}
  })().catch(err=>alert('League: '+errText(err)));
 },true);
@@ -10556,7 +10556,7 @@ function mba792TournamentLabel(t){return (mba792Serial(t)?String(mba792Serial(t)
 function mba792RolePanel(){
  if(!isSuper())return '';
  if(!accessListReady||!accessScopesReady)return '<section class="card"><h2>Quick User Management</h2><p>Loading permissions…</p></section>';
- const items=Object.entries(accessList).filter(([id,u])=>id!==authUser.uid&&id!==mba763Control.ownerUid&&u?.role!=='super').sort((a,b)=>String(a[1].umpireName||a[1].email||a[0]).localeCompare(String(b[1].umpireName||b[1].email||b[0])));
+ const items=Object.entries(accessList).filter(([id,u])=>id!==authUser.uid&&id!==mba763Control.ownerUid&&u?.role!=='super'&&u?.mbaStatus!=='dismissed').sort((a,b)=>String(a[1].umpireName||a[1].email||a[0]).localeCompare(String(b[1].umpireName||b[1].email||b[0])));
  return '<section class="card noprint"><h2>Quick User Management</h2><p class="mba792-access-note">Role presets, individual tournament access, Help &amp; Support. Detailed rights remain in the editor below.</p><div class="mba792-users">'+items.map(([id,u])=>{
  const status=u.mbaStatus||'active',locked=status!=='active',scope=accessScopesByUid[id]||{},role=['viewer','umpire','scorer','admin'].includes(u.role)?u.role:'custom',uid=esc(id);
  const choices=['viewer','umpire','scorer','admin'].map(x=>'<label><input type="radio" name="role" value="'+x+'" '+(role===x?'checked':'')+' '+(locked?'disabled':'')+'>'+esc(mbaV372RoleLabels[x]||x)+'</label>').join('');
@@ -10591,7 +10591,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-mba792-action]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
  (async()=>{const id=b.closest('form').dataset.mba792User,u=accessList[id],action=b.dataset.mba792Action;need(u,'Account missing.');
  if(!confirm(action.toUpperCase()+' '+(u.umpireName||u.email||id)+'?'))return;
- if(action==='dismiss'){await mba792SaveAccount(id,null,{});return;}
+ if(action==='dismiss'){await mba792SaveAccount(id,{role:'viewer',active:false,permissions:{helpSupport:false,accessRequest:false,liveNoticesRead:false,liveFixturesRead:false},scopeOnly:true,mbaStatus:'dismissed',email:u.email||'',umpireName:u.umpireName||''},{});return;}
  const next=mba792AccountTransition(u,accessScopesByUid[id]||{},action);await mba792SaveAccount(id,next.record,next.scopes);
  })().catch(err=>alert('User access: '+errText(err)));
 },true);
@@ -10614,7 +10614,7 @@ document.addEventListener('click',e=>{
 const mba792OldRequest=mba762RequestPanel;
 mba762RequestPanel=function(){return mba792SupportAllowed()?mba792OldRequest():'';};
 const mba792OldDenied=mba763Denied;
-mba763Denied=function(){return !!authUser&&!isSuper()&&accessRecord?.mbaStatus==='revoked'||mba792OldDenied();};
+mba763Denied=function(){return !!authUser&&!isSuper()&&['revoked','dismissed'].includes(accessRecord?.mbaStatus)||mba792OldDenied();};
 const mba792OldPages=mba761CurrentPages;
 mba761CurrentPages=function(){const p=mba792OldPages();if(!isSuper()&&['umpire','scorer'].includes(accessRecord?.role)&&accessRecord.active&&active()){p.add('teams');p.add('standings');p.add('fixtures');}return p;};
 const mba792OldTeam=teamView;
@@ -10623,7 +10623,7 @@ const mba792OldRender=render;
 render=function(){
  mba792OldRender();if(!authUser)return;
  if(mba763Denied()){
- const hold=document.getElementById('mba763-hold-screen');if(hold){const revoked=accessRecord?.mbaStatus==='revoked';hold.innerHTML='<h1>MBA Tournaments</h1><h2>'+ (revoked?'Access revoked':'Temporarily unavailable')+'</h2><p>'+esc(revoked?'Contact the organizer.':mba763Control.message||'App is temporarily under maintenance.')+'</p>'+(!revoked&&accessRecord?.permissions?.liveNoticesRead!==false?mbaNoticesSorted().filter(n=>mbaNoticeAudienceAllowed(n)&&mbaVisibilityMap[n.id]?.hidden!==true&&n.audience!=='tournament').slice(0,8).map(n=>'<article><b>'+esc(n.title||'Notice')+'</b><p>'+esc(n.body||'')+'</p>'+(mbaVoiceIsSafe(n.voiceData)?'<audio controls preload="none" src="'+esc(n.voiceData)+'"></audio>':'')+'</article>').join(''):'')+'<button id="mba763-hold-logout" type="button">Logout</button>';}
+ const hold=document.getElementById('mba763-hold-screen');if(hold){const revoked=['revoked','dismissed'].includes(accessRecord?.mbaStatus);hold.innerHTML='<h1>MBA Tournaments</h1><h2>'+ (revoked?'Access revoked':'Temporarily unavailable')+'</h2><p>'+esc(revoked?'Contact the organizer.':mba763Control.message||'App is temporarily under maintenance.')+'</p>'+(!revoked&&accessRecord?.permissions?.liveNoticesRead!==false?mbaNoticesSorted().filter(n=>mbaNoticeAudienceAllowed(n)&&mbaVisibilityMap[n.id]?.hidden!==true&&n.audience!=='tournament').slice(0,8).map(n=>'<article><b>'+esc(n.title||'Notice')+'</b><p>'+esc(n.body||'')+'</p>'+(mbaVoiceIsSafe(n.voiceData)?'<audio controls preload="none" src="'+esc(n.voiceData)+'"></audio>':'')+'</article>').join(''):'')+'<button id="mba763-hold-logout" type="button">Logout</button>';}
  return;
  }
  const t=active();if(t?.mbaLeague&&!mbaV75LiveRequested())mba792Decorate(t);
@@ -10701,7 +10701,7 @@ function mba793MatchPages(t,kind){
  begin();
  for(const m of rows){
  const a=results?(m.winner==='a'?m.a:m.b):m.a,b=results?(m.winner==='a'?m.b:m.a):m.b;
- let rh=Math.max(116,Math.max(mba793NameHeight(p.c,a,cols[2]-cols[1]-24,size),mba793NameHeight(p.c,b,cols[3]-cols[2]-24,size))+(manual||results?47:24));
+ let rh=Math.max(116,Math.max(mba793NameHeight(p.c,a,cols[2]-cols[1]-24-(results?0:20),size),mba793NameHeight(p.c,b,cols[3]-cols[2]-24-(results?0:12),size))+(manual||results?47:24));
  need(rh<1300,'A player/team name is too long for A4.');
  if(count===12||p.y+rh>1619)begin();
  const c=p.c,y=p.y,edge=results?mba793Ink:m.court===2?'#cfaa51':'#79a9d6',tint=results?'#edf2f7':m.court===2?'#fbf1d6':'#e6f1fd';
@@ -10711,15 +10711,16 @@ function mba793MatchPages(t,kind){
  mba793Text(c,String(m.num).padStart(2,'0'),cols[0]+15,y+39,90,41,true);
  if(!results)mba793Text(c,'COURT '+m.court,cols[0]+9,y+66,102,20,true);
  mba793Text(c,m.cat+(results?'':' / S'+m.slot),cols[0]+9,y+(results?67:91),102,16,true,'#49657d');
- const aw=cols[2]-cols[1]-24,bw=cols[3]-cols[2]-24;
- mba793DrawPair(c,a,cols[1]+12,y+3,aw,size,results?mba793Green:mba793Ink);mba793DrawPair(c,b,cols[2]+12,y+3,bw,size,results?mba793Red:mba793Ink);
+ const aw=cols[2]-cols[1]-24-(results?0:20),bw=cols[3]-cols[2]-24-(results?0:12);
+ mba793DrawPair(c,a,cols[1]+12,y+3,aw,size,results?mba793Green:mba793Ink);mba793DrawPair(c,b,cols[2]+(results?12:24),y+3,bw,size,results?mba793Red:mba793Ink);
  if(manual){
+  mba793Text(c,'VS',cols[2]-16,y+57,32,16,true,'#536d82');
   for(let j=1;j<=2;j++){mba793Text(c,'Score:',cols[j]+12,y+rh-18,65,17,true,'#48657c');mba793Line(c,cols[j]+81,y+rh-15,cols[j+1]-15,y+rh-15,'#527089',1.5);}
   mba793Line(c,cols[3]+13,y+rh-33,cols[4]-13,y+rh-33,'#527089',1.5);
  }else if(results){
   const sa=m.winner==='a'?m.scoreA:m.scoreB,sb=m.winner==='a'?m.scoreB:m.scoreA;
-  mba793Text(c,'SCORE  '+sa,cols[1]+12,y+rh-15,aw-100,27,true,mba793Green);mba793Text(c,'+3 PTS',cols[2]-112,y+rh-15,104,23,true,mba793Green);
-  mba793Text(c,'SCORE  '+sb,cols[2]+12,y+rh-15,bw-100,27,true,mba793Red);mba793Text(c,'0 PTS',cols[3]-104,y+rh-15,96,23,true,mba793Red);
+  mba793Text(c,'SCORE  '+sa,cols[1]+12,y+rh-15,aw-180,27,true,mba793Green);mba793Text(c,'WINNER · +3 PTS',cols[2]-190,y+rh-15,178,19,true,mba793Green);
+  mba793Text(c,'SCORE  '+sb,cols[2]+12,y+rh-15,bw-155,27,true,mba793Red);mba793Text(c,'LOST · 0 PTS',cols[3]-165,y+rh-15,153,19,true,mba793Red);
  }else{mba793Text(c,'VS',cols[2]-22,y+rh/2+4,40,17,true,'#536d82');}
  for(const x of cols)mba793Line(c,x,y,x,y+rh,results?'#a8bec5':edge,1);
  mba793Line(c,40,y+rh,1151,y+rh,edge,results?2.6:2);p.y+=rh;count++;
@@ -10794,7 +10795,7 @@ function mba793FixtureValidation(t){
  const rotation=[...slots.values()].every(ms=>new Set(ms.map(m=>m.categoryId)).size===ms.length);
  const complete=matches.length===24&&!check.problems.some(x=>x.startsWith('Missing:'));
  const conflict=check.problems.filter(x=>!x.startsWith('Missing:')).length;
- return {count:matches.length,slots:slots.size,complete,conflict,rest,min,restOK:matches.length>0&&!simultaneous&&!check.restAlerts.length&&min>=rest,rotation:matches.length>0&&rotation,fullCourts:slots.size>0&&[...slots.values()].every(x=>x.length===t.courts)};
+ return {count:matches.length,slots:slots.size,complete,conflict,rest,min,restOK:matches.length>0&&Number.isFinite(min)&&!simultaneous&&!check.restAlerts.length&&min>=rest,rotation:matches.length>0&&rotation,fullCourts:slots.size>0&&[...slots.values()].every(x=>x.length===t.courts)};
 }
 function mba793ValidationPanel(t){
  const v=mba793FixtureValidation(t),line=(yes,label)=>'<div class="'+(yes?'mba793-ok':'mba793-warn')+'">'+(yes?'✓ ':'! ')+esc(label)+'</div>';
@@ -10889,7 +10890,7 @@ function mba793LiveMatch(t,m){
 }
 const mba793OldLive=mbaV75RenderLive;
 mbaV75RenderLive=function(){
- if(!mbaV75LiveRequested()||!authUser||!remoteReady||readError||mba763Denied()){mba793OldLive();return;}
+ if(mba763Denied()){const h=document.getElementById('mba-v75-live-root');if(h)h.hidden=true;document.body.classList.remove('mba-v75-live-only');return;}if(!mbaV75LiveRequested()||!authUser||!remoteReady||readError){mba793OldLive();return;}
  const t=active();if(t&&!t.mbaLeague&&!mba793IsViewer()){mba793OldLive();return;}
  let host=document.getElementById('mba-v75-live-root');if(!host){host=document.createElement('main');host.id='mba-v75-live-root';document.body.append(host);}
  document.body.classList.add('mba-v75-live-only');host.hidden=false;
@@ -10918,6 +10919,93 @@ render=function(){
   if(page==='tournaments')v.querySelectorAll('[data-mba785-after="share"]').forEach(el=>el.remove());
  }
 };
+
+
+/* TEST 11.8 QA: repeatable mini-round-robin tie-break and final cleanup. */
+function mba794TieRounds(t){
+ const tie=t.mbaLeague?.overallTie;if(!tie)return [];
+ if(Array.isArray(tie.rounds))return tie.rounds.map(x=>({...x,matches:Array.isArray(x.matches)?x.matches.slice():[]}));
+ return tie.key?[{key:tie.key,teams:tie.teams||[],mode:tie.mode||'Manual',drawnAt:tie.drawnAt||0,matches:tie.matchId?[tie.matchId]:[]}]:[];
+}
+function mba794Top(rows){const top=Math.max(0,...rows.map(r=>r.pts));return rows.filter(r=>r.pts===top).map(r=>r.id).sort();}
+function mba794Same(a,b){return Array.isArray(a)&&a.length===b.length&&a.slice().sort().join('|')===b.slice().sort().join('|');}
+function mba794Evaluate(t,base){
+ const rows=base.rows.map(r=>({...r,by:{...r.by}})),by=new Map(rows.map(r=>[r.id,r])),rounds=mba794TieRounds(t),extra=t.fixtures.filter(m=>m.mbaLeagueExtra==='Overall Tie-break'),seen=new Set(),used=new Set(),keys=mba776Keys(t);
+ let leaders=mba794Top(rows),stale=false,pending=false,current=null;
+ for(let i=0;i<rounds.length;i++){
+  const rd=rounds[i];current=rd;
+  if(!base.complete||pending||leaders.length<2||!mba794Same(rd.teams,leaders)||!keys.includes(rd.key)||used.has(rd.key)){stale=true;break;}
+  used.add(rd.key);const c=mba776Cat(t,rd.key),teams=rd.teams.slice().sort(),expected=new Set();
+  for(let a=0;a<teams.length;a++)for(let b=a+1;b<teams.length;b++)expected.add(teams[a]+'|'+teams[b]);
+  if(!rd.matches.length){pending=true;break;}
+  if(rd.matches.length!==expected.size||new Set(rd.matches).size!==rd.matches.length){stale=true;break;}
+  let allDone=true;
+  for(const id of rd.matches){
+   const m=extra.find(x=>x.id===id);
+   if(!m||seen.has(id)||m.categoryId!==c?.id){stale=true;break;}seen.add(id);
+   const a=by.get(mba789EntryOwner(t,c,c.entrants.find(e=>e.id===m.a))),b=by.get(mba789EntryOwner(t,c,c.entrants.find(e=>e.id===m.b)));
+   const pair=a&&b?[a.id,b.id].sort().join('|'):'';
+   if(!expected.delete(pair)){stale=true;break;}
+   const w=scoreWinner(t.results[m.id],effectiveRules(t,c,m));if(!w){allDone=false;continue;}
+   const winner=w==='a'?a:b,loser=w==='a'?b:a;winner.p++;winner.w++;winner.extra+=3;winner.pts+=3;loser.p++;loser.l++;
+  }
+  if(stale||expected.size){stale=true;break;}
+  if(!allDone){pending=true;break;}
+  leaders=mba794Top(rows);
+ }
+ if(extra.some(m=>!seen.has(m.id)))stale=true;
+ if(stale||pending)leaders=mba794Top(rows);
+ rows.sort((a,b)=>b.pts-a.pts||a.name.localeCompare(b.name));
+ const champion=base.complete&&!stale&&!pending&&leaders.length===1?rows[0]:null;
+ return {...base,rows,leaders,tie:t.mbaLeague.overallTie||null,rounds,current,roundPending:pending,validDraw:!!current&&!stale,stale,resolved:!!champion&&rounds.length>0,champion};
+}
+const mba794BaseStats=mba789Stats;
+mba789Stats=function(t){
+ const copy={...t,mbaLeague:{...t.mbaLeague,overallTie:null},fixtures:t.fixtures.filter(m=>m.mbaLeagueExtra!=='Overall Tie-break')};
+ return mba794Evaluate(t,mba794BaseStats(copy));
+};
+function mba794Eligible(t){const used=new Set(mba794TieRounds(t).map(r=>r.key));return mba776Keys(t).filter(k=>!used.has(k));}
+mba789Draw=function(t,key,mode){
+ const st=mba789Stats(t);need(st.complete&&!st.stale&&!st.roundPending&&st.leaders.length>=2,'Finish the regular league / previous tie-break round first.');
+ need(mba794Eligible(t).includes(key),'Choose an unused category.');
+ t.mbaLeague.overallTie={rounds:[...mba794TieRounds(t),{key,teams:st.leaders.slice().sort(),mode,drawnAt:Date.now(),matches:[]}]};
+};
+mba789Extra=function(t,target,court,switchAt){
+ const st=mba789Stats(t),rd=st.current;
+ need(st.validDraw&&!st.stale&&st.roundPending&&rd&&!rd.matches.length,'Confirm an unused category draw first.');
+ need(Number.isInteger(target)&&target>=1&&target<=250&&Number.isInteger(court)&&court>=1&&court<=t.courts&&Number.isInteger(switchAt)&&switchAt>=0&&switchAt<target,'Invalid target, court or change-ends point.');
+ const c=mba776Cat(t,rd.key),entries=rd.teams.map(id=>c.entrants.find(e=>mba789EntryOwner(t,c,e)===id));need(entries.every(Boolean),'Selected category pairs missing.');
+ const rounds=mba794TieRounds(t),current=rounds[rounds.length-1],gap=Number(t.settings?.minRestSlots??1)+1;let slot=Math.max(0,...t.fixtures.map(m=>m.slot||0))+gap;
+ t.keralaScoring=t.keralaScoring||{};t.keralaScoring.matchRules=t.keralaScoring.matchRules||{};
+ for(let i=0;i<entries.length;i++)for(let j=i+1;j<entries.length;j++){
+  const mid=uid('overalltie');t.fixtures.push({id:mid,categoryId:c.id,a:entries[i].id,b:entries[j].id,stage:'league',slot,court,order:slot*t.courts+court,mbaLeagueExtra:'Overall Tie-break'});current.matches.push(mid);t.keralaScoring.matchRules[mid]={target,cutoff:target,winByTwo:false,switchAt};slot+=gap;
+ }
+ t.mbaLeague.overallTie={rounds};
+};
+mba789Reset=function(t){
+ const rounds=mba794TieRounds(t),last=rounds.pop();need(last,'No category draw to reset.');
+ need(!last.matches.some(id=>t.results[id]),'Clear the latest extra match score(s) explicitly before reset.');
+ mba783DropMatches(t,last.matches);if(rounds.length)t.mbaLeague.overallTie={rounds};else delete t.mbaLeague.overallTie;
+};
+mba789TiePanel=function(t){
+ if(!isSuper())return '';
+ const st=mba789Stats(t),rd=st.current,rounds=st.rounds,eligible=mba794Eligible(t);
+ if(!st.complete&&!rounds.length)return '';
+ if(st.champion&&!rounds.length)return '';
+ const names=(st.roundPending&&rd?rd.teams:st.leaders).map(id=>st.rows.find(r=>r.id===id)?.name||id).join(' vs ');
+ let html='<small>'+esc(names)+'</small>';
+ if(st.stale)html+='<p class="notice">Tie-break no longer matches the scores. Review and reset the latest draw.</p>';
+ else if(st.roundPending&&rd){
+  const c=mba776Cat(t,rd.key);html+='<p><b>Round '+rounds.length+' · '+esc(rd.key.split('').join('/'))+'</b> · '+esc(rd.mode)+'</p>'+rd.teams.map(id=>{const e=c.entrants.find(e=>mba789EntryOwner(t,c,e)===id);return '<div><b>'+esc(st.rows.find(r=>r.id===id)?.name||id)+'</b> · '+esc(entryLabel(t,c,e?.id))+'</div>';}).join('');
+  if(!rd.matches.length){const n=rd.teams.length;html+='<form class="mba783-grid" data-mba789-form="extra"><label>Target score<input name="target" type="number" min="1" max="250" required value="'+esc(t.rules.target||21)+'"></label><label>Change ends<input name="switchAt" type="number" min="0" max="249" required value="'+Math.floor((t.rules.target||21)/2)+'"></label><label>Court<select name="court">'+Array.from({length:t.courts},(_,i)=>'<option>'+(i+1)+'</option>').join('')+'</select></label><button class="btn primary" type="submit">Generate '+(n*(n-1)/2)+' extra match(es)</button></form>';}
+  else html+='<p>'+rd.matches.filter(id=>{const m=t.fixtures.find(x=>x.id===id);return m&&scoreWinner(t.results[id],effectiveRules(t,lookup(t,m.categoryId),m));}).length+' / '+rd.matches.length+' extra matches completed. Score in Fixtures.</p>';
+ }else if(st.champion)html+='<p><b>Winner · '+esc(st.champion.name)+' · '+st.champion.pts+' points</b></p>';
+ else if(eligible.length)html+='<form class="mba783-grid" data-mba789-form="draw"><label>Manual category<select name="key">'+eligible.map(k=>'<option value="'+esc(k)+'">'+esc(k.split('').join('/'))+'</option>').join('')+'</select></label><button class="btn primary" type="submit">Confirm category</button></form><button class="btn" data-mba789="random" type="button">Random category draw</button><small>Two teams: one match. Three teams: three matches. Four teams: six matches. +3 per win.</small>';
+ else html+='<p class="notice">All categories have been used. Still tied — organizer decision required.</p>';
+ if(rounds.length)html+='<div class="actions"><button class="btn danger-outline" data-mba789="reset" type="button">Reset latest category draw</button></div>';
+ return '<section class="mba789-tie noprint"><h3>Overall Tie-break · Extra Matches</h3>'+html+'</section>';
+};
+mba789Setup=function(t){if(!isSuper()||page==='fixtures')return '';let msg;try{mba790Ready(t);msg='All sixteen pairs assigned. Open Fixtures to generate missing matches.';}catch(e){msg=errText(e);}return '<section class="card"><h2>Team assignment</h2><p>'+esc(msg)+'</p></section>';};
 
 mbaV7InstallNavigation();
 mbaV71AddNavigationShortcuts();
