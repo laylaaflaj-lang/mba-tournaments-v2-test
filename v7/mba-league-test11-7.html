@@ -1284,7 +1284,7 @@ main.container>#mba-important-notices{order:3!important}
 @media print{#mba791-notice-tools{display:none!important}}
 </style><style id="mba792-css">
 @media screen{
-#view .mba-fixture-item,#view .match-row.mba792-match{color-scheme:light!important;background:#fff!important;color:#17334e!important;border:1px solid var(--mba792-court,#b6c6d9)!important;border-left:4px solid var(--mba792-court,#b6c6d9)!important;border-radius:9px!important;box-shadow:0 2px 7px #153a6010!important;padding:7px 9px!important;gap:4px!important}
+#view .mba-fixture-item,#view .match-row.mba792-match{color-scheme:only light!important;background:#fff!important;color:#17334e!important;border:1px solid var(--mba792-court,#b6c6d9)!important;border-left:4px solid var(--mba792-court,#b6c6d9)!important;border-radius:9px!important;box-shadow:0 2px 7px #153a6010!important;padding:7px 9px!important;gap:4px!important}
 #view .mba-fixture-item.mba791-completed,#view .match-row.mba791-completed{background:#fbfefb!important;border-color:var(--mba792-court,#a5cbb0)!important;border-left-width:4px!important;color:#17334e!important}
 .mba792-c1{--mba792-court:#80b1df;--mba792-court-bg:#e5f1ff;--mba792-court-ink:#214e7a}
 .mba792-c2{--mba792-court:#d9b761;--mba792-court-bg:#fcf1d1;--mba792-court-ink:#715519}
@@ -2691,7 +2691,7 @@ async function accessSubmit(data){
  if(!accessListReady||!accessScopesReady)throw Error('User Roles or tournament permissions are still loading. Try again after the existing users and scope list have loaded.');
  const uidString=String(data.get('userUid')||'').trim(),role=String(data.get('role')||'viewer');
  if(!/^[A-Za-z0-9_-]{8,128}$/.test(uidString))throw Error('Invalid Firebase User UID. Copy the UID from this user using Google login.');
- if(!(role in rolePresets))throw Error('Unknown role');
+ if(!(role in rolePresets))throw Error('Unknown role');if(['held','revoked'].includes(accessList[uidString]?.mbaStatus))throw Error('Restore this account in Quick User Management before editing its permissions.');
  // Critical: editing user A must never silently change user B or overwrite another UID.
  const editingUid=editor?.kind==='access'?String(editor.id||''):'';
  if(editingUid && uidString!==editingUid)throw Error('You are editing a different user. Use Assign Different User to start a clean form.');
@@ -9573,7 +9573,7 @@ function mba783Place(t,mid,slot,court,edit=false){
  need(Number.isSafeInteger(slot)&&slot>=1&&slot<=10000&&Number.isInteger(court)&&court>=1&&court<=t.courts,'Invalid slot or court.');
  let m;if(edit){m=t.fixtures.find(q=>q.id===mid);need(m&&!t.results[mid],'Clear the score before moving a match.');}else{m=mba776Keys(t).flatMap(k=>mba783Missing(t,k)).find(q=>q.id===mid);need(m,'Already scheduled or draw not confirmed.');}
  const next={...m,slot,court,order:slot*t.courts+court},peers=t.fixtures.filter(q=>q.id!==mid&&q.slot===slot);
- need(!peers.some(q=>q.court===court),'Court already occupied in this slot.');need(!peers.some(q=>fixtureConflicts(t,q,next)),'Player already playing in this slot.');
+ need(!peers.some(q=>q.court===court),'Court already occupied in this slot.');need(!peers.some(q=>fixtureConflicts(t,q,next)),'Player already playing in this slot.');const rest=Number(t.settings?.minRestSlots??1);need(!t.fixtures.some(q=>q.id!==mid&&Math.abs(Number(q.slot)-slot)<=rest&&fixtureConflicts(t,q,next)),'Player rest gap not sufficient. Choose another slot.');
  if(edit)t.fixtures=t.fixtures.map(q=>q.id===mid?next:q);else t.fixtures.push(next);
 }
 function mba783Auto(t,keys,reshuffle=false){
@@ -10544,12 +10544,12 @@ async function mba792SaveAccount(id,record,scopes){
  const now=Date.now(),updates={['v3/access/'+id]:record?{...record,updatedBy:authUser.uid,updatedAt:now}:null,['v3/tournamentAccess/'+id]:record?scopes:null};
  await update(ref(db),updates);
  const [a,b]=await Promise.all([get(ref(db,'v3/access/'+id)),get(ref(db,'v3/tournamentAccess/'+id))]);
- need(record?a.val()?.updatedAt===now:!a.exists(),'Access read-back failed.');
+ need(record?a.val()?.updatedAt===now:!a.exists(),'Access read-back failed.');if(record){const actual=a.val(),got=b.val()||{};need(actual.role===record.role&&actual.active===record.active&&Object.keys(record.permissions||{}).every(k=>actual.permissions?.[k]===record.permissions[k])&&Object.keys({...scopes,...got}).every(k=>!!scopes[k]?.view===!!got[k]?.view&&!!scopes[k]?.edit===!!got[k]?.edit),'Access saved but read-back mismatch. Review before retrying.');}else need(!b.exists(),'User record removed but scope read-back mismatch.');
  if(record){accessList[id]=a.val();accessScopesByUid[id]=b.val()||{};}else{delete accessList[id];delete accessScopesByUid[id];}
  editor=null;render();alert('User access saved and read back. Test the account in another browser.');
 }
 const mba792OldAccess=accessView;
-accessView=function(){return isSuper()?mba792RolePanel()+mba784OldAccess():mba792OldAccess();};
+accessView=function(){return isSuper()?mba792RolePanel()+'<section class="card"><h2>Viewer Control · public tournaments</h2>'+tournamentVisibilityPanel()+'<p class="helper">For a specific viewer, use Tournament Access &amp; Support in the user card. Leave every tournament unchecked to show none.</p></section>'+mba784OldAccess():mba792OldAccess();};
 document.addEventListener('submit',e=>{
  const f=e.target.closest('form[data-mba792-user]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();
  (async()=>{const id=f.dataset.mba792User,u=accessList[id],d=new FormData(f);need(u&&!u.mbaStatus,'Restore held/revoked account first.');const role=String(d.get('role')||u.role),same=role===u.role;
