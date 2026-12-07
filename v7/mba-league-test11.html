@@ -9628,6 +9628,12 @@ render=function(){
  }else if(page==='tournaments'&&!editor){
   // The old creation / edit tools are retained in the collapsed organizer section.
   const legacy=v.querySelector('#mba785-legacy');legacy?.querySelectorAll('.mba776-main').forEach(el=>el.remove());
+  // TEST 10's scoped renderer may have removed global controls; restore them only here.
+  if(!v.querySelector('.mba-admin-visibility-details'))v.insertAdjacentHTML('beforeend',tournamentVisibilityPanel());
+  for(const section of v.querySelectorAll('section.card')){const head=section.querySelector(':scope > h2,:scope > .section-head > h2');if(head&&/^App Control Center/.test(head.textContent.trim()))section.remove();}
+  v.insertAdjacentHTML('beforeend',mba763ControlPanel());
+  mba774Presentation();
+
  }
  if(page==='finance'&&(can('feesWrite')||canSeePayments())&&!v.querySelector('[data-mba763-committee]')){v.insertAdjacentHTML('beforeend',mbaV752CommitteePanel(active()));mba774Presentation();}
  mba785MatchFilter();
