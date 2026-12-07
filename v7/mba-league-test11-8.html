@@ -2270,13 +2270,14 @@ let rawTournamentData={};
 function setCloud(raw){rawTournamentData=dataObj(raw);store=cloudToStore(rawTournamentData);remoteReady=true;writePending=false;watchFinance();render()}
 function errText(e){return e?.code||e?.message||String(e)}
 function clearListeners(items){while(items.length){try{items.pop()()}catch{}}}
+let mba795FinanceEpoch=0,mba795FinanceLoaded=new Set();
 function watchFinance(){
- const t=active();if(financeFor===t?.id)return;
+ const t=active();if(financeFor===t?.id)return;const epoch=++mba795FinanceEpoch,owner=authUser?.uid;mba795FinanceLoaded=new Set();
  clearListeners(finListeners);financeFor=t?.id||'';
  finance={config:null,payments:{},overrides:{},expenses:{},transfers:{}};
  if(!t||!authUser)return;
  const p=`v3/finance/${t.id}`;
- function watch(part){const off=onValue(ref(db,p+'/'+part),snap=>{finance[part]=snap.val()|| (part==='config'?null:{});if(page==='finance'||page==='fixtures'||page==='registration'||page==='teams'||page==='tournaments'||page==='print'||page==='access')render()},e=>{document.getElementById('auth-message').textContent='Finance read: '+errText(e)});finListeners.push(off)}
+ function watch(part){const off=onValue(ref(db,p+'/'+part),snap=>{if(epoch!==mba795FinanceEpoch||authUser?.uid!==owner||financeFor!==t.id)return;finance[part]=snap.val()|| (part==='config'?null:{});mba795FinanceLoaded.add(part);if(page==='finance'||page==='fixtures'||page==='registration'||page==='teams'||page==='tournaments'||page==='print'||page==='access')render()},e=>{document.getElementById('auth-message').textContent='Finance read: '+errText(e)});finListeners.push(off)}
  if(canSeePayments()||can('feesWrite')){watch('config');watch('overrides')}
  if(canSeePayments())watch('payments');
  if(canSeeExpenses())watch('expenses');
@@ -10737,7 +10738,7 @@ function mba793PaymentPages(t,manual){
  const begin=()=>{p=mba793Page(t,manual?'MANUAL PAYMENT REGISTER':'PAYMENT STATUS REGISTER',manual?'Write payment status, collector and method by hand.':'Recorded payment status · collected by · method');pages.push(p);p.y=mba793Header(p.c,p.y,cols,['NO.','PLAYER','FEE','STATUS','COLLECTED BY','METHOD']);count=0;};
  begin();
  for(const g of groups){
- const c0=p.c;const heights=g.rows.map(r=>{let max=1;for(const [v,w] of [[r.name,cols[2]-cols[1]-18],[manual?'':r.status,cols[4]-cols[3]-18],[manual?'':r.collector,cols[5]-cols[4]-18],[manual?'':r.method,cols[6]-cols[5]-18]]){c0.font='bold 23px Arial,sans-serif';max=Math.max(max,mbaV34Wrap(c0,v,w).length);}return Math.max(73,max*26+16);});
+ const c0=p.c;const heights=g.rows.map(r=>{let height=73;const values=[r.num,r.name,r.fee,manual?'':r.status,manual?'':r.collector,manual?'':r.method];for(let j=0;j<values.length;j++){const font=j===1?25:21;c0.font=(j===1||j===3?'bold ':'')+font+'px Arial,sans-serif';height=Math.max(height,mbaV34Wrap(c0,values[j],cols[j+1]-cols[j]-18).length*(font+3)+18);}need(height<1300,'Payment row is too tall for A4.');return height;});
  if(count&&(count+g.rows.length>16||p.y+42+heights.reduce((a,b)=>a+b,0)>1620))begin();
  const heading=continued=>{p.c.fillStyle='#e7eff7';p.c.fillRect(40,p.y,1111,42);mba793Text(p.c,g.name.toUpperCase()+(continued?' · CONTINUED':''),50,p.y+28,1080,24,true);p.y+=42;};heading(false);
  for(let i=0;i<g.rows.length;i++){
@@ -10759,7 +10760,7 @@ function mba793ExportPanel(t,kind){
 async function mba793Export(b){
  const t=active(),uid=authUser?.uid,kind=b.dataset.mba793Export,format=b.dataset.format,privateReport=kind.startsWith('payment-');
  const valid=()=>authUser?.uid===uid&&active()?.id===t?.id&&canPrint()&&!mba763Denied()&&(!privateReport||canSeePayments());
- need(t?.mbaLeague&&valid()&&!mba784Busy,'Report permission required.');mba784Busy=true;b.disabled=true;
+ need(t?.mbaLeague&&valid()&&!mba784Busy,'Report permission required.');if(privateReport)need(financeFor===t.id&&['config','overrides','payments'].every(k=>mba795FinanceLoaded.has(k)),'Payment data has not fully loaded. Reconnect and reopen Finance before exporting.');mba784Busy=true;b.disabled=true;
  try{
   const canvases=privateReport?mba793PaymentPages(t,kind==='payment-manual'):mba793MatchPages(t,kind),base=mbaFileStem(t.name)+'-'+kind;
   need(valid(),'Report access changed.');
@@ -10910,7 +10911,7 @@ const mba793OldNotices=mba763LiveNotices;
 mba763LiveNotices=function(){return mba793Feature('notices')?mba793OldNotices():'';};
 const mba793OldRender=render;
 render=function(){
- mba793OldRender();if(!authUser||mba763Denied()||mbaV75LiveRequested())return;const t=active(),v=document.getElementById('view');if(!v)return;
+ mba793OldRender();if(mba763Denied()){const live=document.getElementById('mba-v75-live-root');if(live)live.hidden=true;document.body.classList.remove('mba-v75-live-only');return;}if(!authUser||mbaV75LiveRequested())return;const t=active(),v=document.getElementById('view');if(!v)return;
  if(page==='access'&&isSuper())mba793AccessLayout();
  if(t?.mbaLeague){
   v.querySelectorAll('.mba-share-mini,.mba-share-dock').forEach(el=>el.remove());
