@@ -10305,7 +10305,7 @@ function mba791Editor(t,k,context='draw'){
  const options=(pool,v)=>'<option value="">Select player</option>'+mba776Players(t).filter(p=>p.pool===pool).map(p=>'<option value="'+esc(p.id)+'" '+(p.id===v?'selected':'')+'>'+esc(p.name)+(p.club?' ('+esc(p.club)+')':'')+'</option>').join('');
  const teamOptions=v=>'<option value="general" '+(v==='general'?'selected':'')+'>General / Unassigned</option>'+defs.map(d=>'<option value="'+esc(d.id)+'" '+(d.id===v?'selected':'')+'>'+esc(d.name)+'</option>').join('');
  const list=rows.map((r,i)=>'<div class="mba791-edit-row" data-mba791-row="'+i+'"><b style="font-size:11px">Pair '+(i+1)+'</b><div class="mba791-select-grid"><label>Pool '+esc(k[0])+'<select name="a" '+(locked?'disabled':'')+'>'+options(k[0],r.a)+'</select></label><label>Pool '+esc(k[1])+'<select name="b" '+(locked?'disabled':'')+'>'+options(k[1],r.b)+'</select></label></div><div class="mba791-team-line"><label>League team<select name="team">'+teamOptions(r.team)+'</select></label><button class="btn primary" type="button" data-mba791-row-save>Save</button></div></div>').join('');
- return '<details class="mba791-editor" data-mba776-panel="'+esc(openKey)+'" '+(mba776Open.has(openKey)?'open':'')+'><summary>✎ Edit Players &amp; Teams</summary><form data-mba791-editor="'+esc(k)+'" data-panel="'+esc(openKey)+'" data-baseline="'+esc(mba791Snapshot(t,k))+'">'+(locked?'<p class="helper">🔒 Players locked · team assignment can be edited.</p>':'<p class="helper">Choose each pair manually. No shuffle required.</p>')+list+'<div class="actions"><button type="submit" class="btn primary">Save All</button><button type="button" class="btn" data-mba791-reset>Cancel changes</button><button type="button" class="btn danger-outline" data-mba791-clear>Clear team selections</button></div></form></details>';
+ return '<details class="mba791-editor" data-mba776-panel="'+esc(openKey)+'" '+(mba776Open.has(openKey)?'open':'')+'><summary>✎ Edit Players &amp; Teams</summary><form data-mba791-editor="'+esc(k)+'" data-panel="'+esc(openKey)+'" data-baseline="'+esc(mba791Snapshot(t,k))+'">'+(locked?'<p class="helper">🔒 Players locked · team assignment can be edited.</p>':'<p class="helper">Choose each pair manually. No shuffle required. For multiple changed rows, use Save All.</p>')+list+'<div class="actions"><button type="submit" class="btn primary">Save All</button><button type="button" class="btn" data-mba791-reset>Cancel changes</button><button type="button" class="btn danger-outline" data-mba791-clear>Clear team selections</button></div></form></details>';
 }
 function mba791Changes(f,only=null){
  return [...f.querySelectorAll('[data-mba791-row]')].filter(el=>only===null||Number(el.dataset.mba791Row)===only).map(el=>({i:Number(el.dataset.mba791Row),a:el.querySelector('[name="a"]').value,b:el.querySelector('[name="b"]').value,team:el.querySelector('[name="team"]').value}));
@@ -10337,7 +10337,7 @@ function mba791Entry(t,c,id,links=true){
  const e=c?.entrants?.find(e=>e.id===id);if(!e)return '<span>TBD</span>';
  const pair=t.teams.find(x=>x.id===e.teamId),owner=mba790Owner(t,c,e),team=mba788Definitions(t).find(d=>d.id===owner);
  const names=e.playerIds.map(pid=>{const p=t.mbaLeague.players?.[pid]||pair?.players?.find(p=>p.id===pid);if(!p)return '?';return '<span class="mba791-person">'+(links?personLink(p):'<b>'+esc(p.name)+'</b>')+(String(p.club||'').trim()?'<strong class="mba789-club">('+esc(p.club)+')</strong>':'')+'</span>';});
- return (team?'<small class="mba791-entry-team">'+esc(team.name)+'</small>':'')+'<span class="mba791-entry">'+names.join('<span class="and">&amp;</span>')+'</span>';
+ return (team?'<small class="mba791-entry-team">'+esc(team.name)+'</small>':'')+(pair?.mbaLeagueCustomName?'<small class="mba791-entry-team">'+esc(pair.name)+'</small>':'')+'<span class="mba791-entry">'+names.join('<span class="and">&amp;</span>')+'</span>';
 }
 const mba791OldLinked=linkedEntry;
 linkedEntry=function(t,c,id){return t?.mbaLeague?mba791Entry(t,c,id):mba791OldLinked(t,c,id);};
@@ -10346,6 +10346,15 @@ mbaV75LiveCard=function(t,m){
  if(!t?.mbaLeague)return mba791OldLiveCard(t,m);
  const c=lookup(t,m.categoryId),r=t.results[m.id]||{};
  return '<article class="mba-v75-live-match"><div class="mba-v75-match-sub">'+mba791Number(t,m)+' · '+esc(c?.name||'')+' · Court '+esc(m.court||1)+' · Slot '+esc(m.slot||'—')+'</div><div class="mba-v75-live-pair"><div>'+mba791Entry(t,c,m.a,false)+'<strong>'+ (Number(r.a)||0)+'</strong></div><span>VS</span><div>'+mba791Entry(t,c,m.b,false)+'<strong>'+(Number(r.b)||0)+'</strong></div></div><small>Live · updating automatically</small></article>';
+};
+const mba791OldLiveFixtures=mba762LiveFixtures;
+mba762LiveFixtures=function(t){
+ if(!t?.mbaLeague)return mba791OldLiveFixtures(t);
+ if(!mba762LiveFixturesAllowed(t))return '';
+ return t.fixtures.filter(m=>!scoreWinner(t.results[m.id],effectiveRules(t,lookup(t,m.categoryId),m))).sort((a,b)=>(a.slot||0)-(b.slot||0)||(a.court||0)-(b.court||0)).map(m=>{
+ const c=lookup(t,m.categoryId),live=t.results[m.id]?.mode==='live';
+ return '<article class="mba-v75-live-match"><div class="mba-v75-match-sub">'+mba791Number(t,m)+' · '+esc(c?.name||'')+' · Court '+esc(m.court||'—')+' · Slot '+esc(m.slot||'—')+'</div><div class="mba-v75-live-pair"><div>'+mba791Entry(t,c,m.a,false)+'</div><span>VS</span><div>'+mba791Entry(t,c,m.b,false)+'</div></div><small>'+(live?'Live now':'Upcoming')+'</small></article>';
+ }).join('')||'<p class="mba-v75-muted">No upcoming matches.</p>';
 };
 const mba791OldLiveResults=mbaV75LiveResults;
 mbaV75LiveResults=function(t){
@@ -10356,8 +10365,8 @@ mbaV75LiveResults=function(t){
  }).join('')||'<p class="mba-v75-muted">No completed matches yet.</p>';
 };
 function mba791NoticeLayout(){
- const host=document.getElementById('mba-important-notices'),view=document.getElementById('view');if(!host||!view||!authUser||mbaV75LiveRequested())return;
- let bottom=document.getElementById('mba791-notice-tools');if(!bottom){bottom=document.createElement('details');bottom.id='mba791-notice-tools';bottom.className='card noprint';bottom.innerHTML='<summary>📣 Notices &amp; Voice Notes</summary>';view.after(bottom);}
+ const host=document.getElementById('mba-important-notices'),view=document.getElementById('view');if(!host||!view)return;
+ let bottom=document.getElementById('mba791-notice-tools');if(!authUser||mbaV75LiveRequested()){if(bottom)bottom.hidden=true;return;}if(!bottom){bottom=document.createElement('details');bottom.id='mba791-notice-tools';bottom.className='card noprint';bottom.innerHTML='<summary>📣 Notices &amp; Voice Notes</summary>';view.after(bottom);}
  for(const el of [...host.children])if(el.matches('.mba-sound-toggle,.mba-ann-manage,.mba-announce-compose'))bottom.append(el);
  const activeNotice=!!host.querySelector('.mba-announcement');host.classList.toggle('mba791-no-active',!activeNotice);
  if(activeNotice){host.classList.remove('mba789-bottom','mba789-empty');host.hidden=false;}
