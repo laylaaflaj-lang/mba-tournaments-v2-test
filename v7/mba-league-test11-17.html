@@ -1372,6 +1372,16 @@ main.container>#mba-important-notices{order:3!important}
 #view .mba783-fixtures,#view .mba793-validation{padding:6px!important;margin:3px 0!important}
 #view .mba783-fixtures .mba783-actions{gap:3px!important}#view .mba783-fixtures .btn{min-height:30px!important;font-size:11px!important;padding:4px!important}
 .mba803-pool-actions{display:flex;gap:5px;align-items:center;justify-content:space-between;padding:2px 0}.mba803-pool-actions .btn{padding:3px 7px;min-height:28px}.mba803-link{cursor:pointer}
+}</style><style id="mba803-finishing">@media screen{
+#mba784-live .mba793-live-card{padding:5px 7px!important;margin:3px 0!important;border:1px solid var(--mba792-court,#b6c6d9)!important;border-left:5px solid var(--mba792-court,#b6c6d9)!important;border-radius:6px!important}
+#mba784-live .mba793-live-side{display:flex!important;align-items:center;justify-content:space-between;gap:4px;padding:2px!important}
+#mba784-live .mba791-entry{display:flex!important;flex-direction:column;align-items:flex-start;gap:0;min-width:0}
+#mba784-live .mba791-entry>.and{display:none}
+#mba784-live .mba791-person{font-size:13px;line-height:1.15}
+#mba784-live .mba792-score{width:36px;min-width:36px;height:36px;padding:0;display:grid;place-items:center;background:#245b9e;color:white}
+#mba784-live .mba792-score.win{background:#16844b;color:white}
+#mba784-live .mba792-score small{display:none}
+#view .mba792-match .mba792-meta>span:not(.mba792-court):not(.mba792-umpire){font-weight:700}
 }</style></head>
 <body><div class="noprint" style="background:#7b4210;color:#fff;padding:8px 12px;text-align:center;font:600 13px system-ui">MBA LEAGUE MASTER TEST 11.17 — Compact Fixtures & Finance · TEST only</div><header><div class="container header-top"><div class="brand-head"><span class="brand-mark" aria-hidden="true">🏸</span><h1>MBA Tournaments</h1><p>Badminton Tournament Manager</p><span class="mba-maker-credit">App created by <strong>Usthad</strong></span></div></div>
 <div class="container mba-header-controls noprint" aria-label="Display preferences and time"><label class="mba-ui-control"><span>🎨 Color Theme</span><select id="mba-theme-select" aria-label="Color Theme"><option value="classic">Classic Blue</option><option value="light">Light</option><option value="dark">Dark</option><option value="navy">Navy &amp; Gold</option></select></label><label class="mba-ui-control"><span>🌐 Language</span><select id="mba-lang-select" aria-label="Language"><option value="en">English</option><option value="ml">മലയാളം</option></select></label><div class="mba-clock" role="timer" aria-label="Current time"><span class="mba-clock-label">🕒 Time</span><strong id="mba-clock-time">--:--:--</strong></div><button id="mba-global-share-link" class="btn mba-global-share-link noprint" type="button" title="Copy live Production app link">↗ Share App Link</button></div></header>
@@ -9305,7 +9315,7 @@ document.addEventListener('click',e=>{
  if(a==='sequence'){if(!mba776ResetOK(t,[k],'Pair in current pool order without shuffling?'))return;await mba776Save(tid,x=>mba776Install(x,k,mba776Players(x).filter(p=>p.pool===k[0]),mba776Players(x).filter(p=>p.pool===k[1])));return;}
  if(a==='cancel-draw'){if(!mba776ResetOK(t,[k],'Cancel shuffle for '+k+'? Individual players and payments remain.'))return;await mba776Save(tid,x=>mba776Clear(x,k));return;}
  if(a==='remove-pair'){need(cat.entrants.some(e=>e.id===id),'Pair missing.');if(!mba776ResetOK(t,[k],'Remove this pair? Its players return to pools; affected fixtures are cleared.'))return;await mba776Save(tid,x=>mba783RemovePair(x,k,id));return;}
- if(a==='shuffle'){if(!mba776ResetOK(t,[k],'Shuffle both Pool '+k[0]+' and Pool '+k[1]+'? Players stay in their own pools.'))return;await mba776Save(tid,x=>mba776Draw(x,k));return;}
+ if(a==='shuffle'){need(!mba800Started(t),'Clear saved fixtures/scores before reshuffling pairs.');if(!mba776ResetOK(t,[k],'Shuffle both Pool '+k[0]+' and Pool '+k[1]+'? Players stay in their own pools.'))return;await mba776Save(tid,x=>mba776Draw(x,k));return;}
  if(a==='lock'){if(t.mbaLeague.locked?.[k]){const typed=prompt('Type OPEN to unlock this draw. Existing scores must be cleared first.');if(typed===null)return;await mba776Save(tid,x=>mba790Unlock(x,k,typed.trim()));}else{if(!confirm('Confirm and LOCK draw? Only Super Admin can reopen by typing OPEN.'))return;await mba776Save(tid,x=>mba790Confirm(x,k));}return;}
  if(a==='generate'){await mba776Save(tid,x=>mba783Auto(x,[k]));return;}
  if(a==='swap'){
@@ -9698,7 +9708,7 @@ document.addEventListener('click',e=>{
  (async()=>{need(mba776Admin(),'Super Admin online access required.');const t=active();need(t?.mbaLeague,'Select MBA League.');const action=b.dataset.mba783Action,tid=t.id;
  if(action==='auto-all'||action==='reshuffle-all'){const reshuffle=action==='reshuffle-all',keys=mba776Keys(t).filter(k=>mba783Complete(t,k)&&t.mbaLeague.locked?.[k]&&(reshuffle||mba783Missing(t,k).length));need(keys.length,'Confirm draws first.');if(reshuffle){need(!t.mbaLeague.fixtureOrderLocked&&!mba800Started(t),'Unlock fixture order first; reshuffle is disabled after play starts.');if(!confirm('Reshuffle unscored league fixtures? Pairs remain.'))return;}await mba776Save(tid,x=>mba783Auto(x,keys,reshuffle));return;}
  need(!t.mbaLeague.fixtureOrderLocked,'Unlock fixture order first.');const ids=action==='clear-all'?t.fixtures.map(m=>m.id):action==='clear-category'?mba776Matches(t,b.dataset.key).map(m=>m.id):[b.dataset.id];
- if(!mba803ClearConfirm(t,ids))return;await mba776Save(tid,x=>{need(!x.mbaLeague.fixtureOrderLocked,'Unlock fixture order first.');mba783DropMatches(x,ids);if(action==='clear-all')delete x.mbaLeague.overallTie;else if(x.mbaLeague.overallTie)need(!mba794TieRounds(x).some(rd=>rd.matches.some(id=>ids.includes(id))),'Reset overall tie-break first.');return 'mba803-clear';});
+ if(!mba803ClearConfirm(t,ids))return;const beforeResults=JSON.stringify(mba761Canonical(Object.fromEntries(ids.map(id=>[id,t.results[id]||null]))));await mba776Save(tid,x=>{need(!x.mbaLeague.fixtureOrderLocked,'Unlock fixture order first.');need(JSON.stringify(mba761Canonical(Object.fromEntries(ids.map(id=>[id,x.results[id]||null]))))===beforeResults,'Scores changed. Review and confirm again.');mba783DropMatches(x,ids);if(action==='clear-all')delete x.mbaLeague.overallTie;else if(x.mbaLeague.overallTie)need(!mba794TieRounds(x).some(rd=>rd.matches.some(id=>ids.includes(id))),'Reset overall tie-break first.');return 'mba803-clear';});
  })().catch(err=>alert('MBA League: '+errText(err)));
 },true);
 
@@ -10791,7 +10801,7 @@ function mba793ExportPanel(t,kind){
 }
 async function mba793Export(b){
  const t=active(),uid=authUser?.uid,kind=b.dataset.mba793Export,format=b.dataset.format,privateReport=kind.startsWith('payment-');
- const valid=()=>authUser?.uid===uid&&active()?.id===t?.id&&canPrint()&&!mba763Denied()&&(!privateReport||canSeePayments());
+ const valid=()=>authUser?.uid===uid&&active()?.id===t?.id&&canPrint()&&!mba763Denied()&&(!privateReport||canSeePayments())&&(kind!=='payment-overall'||canFullFinance());
  need(t?.mbaLeague&&valid()&&!mba784Busy,'Report permission required.');if(privateReport)need(financeFor===t.id&&['config','overrides','payments'].every(k=>mba795FinanceLoaded.has(k)),'Payment data has not fully loaded. Reconnect and reopen Finance before exporting.');mba784Busy=true;b.disabled=true;
  try{
   const orient=kind==='payment-overall'?(b.closest('section')?.querySelector('[data-mba799-orient]')?.value||'portrait'):'portrait';if(kind==='payment-overall')need(canFullFinance()&&['expenses','transfers'].every(k=>mba795FinanceLoaded.has(k)),'Full finance records must be loaded.');const canvases=kind==='payment-overall'?mba803FinancePages(t,orient):kind==='payment-team'?mba799TeamImage(t,b.closest('section')?.querySelector('[data-mba799-orient]')?.value||'portrait'):privateReport?mba793PaymentPages(t,kind==='payment-manual'):mba793MatchPages(t,kind),base=mbaFileStem(t.name)+'-'+kind;
@@ -11276,8 +11286,7 @@ async function mba803TransferCorrect(id,fields){
  const negative=[...balance].filter(([k,v])=>v<0).map(([k,v])=>k+': '+money(v)).join(', ');
  if(!confirm((next?'Save corrected transfer?':'Delete transfer from active balances?')+' Old record remains in audit.'+(negative?' WARNING: negative balance '+negative:'')))return;
  const stamp=Date.now(),newId=uid('fin'),node=ref(db,'v3/finance/'+t.id+'/transfers');
- const tx=await runTransaction(node,map=>authUser?.uid===actor.uid&&active()?.id===t.id&&can('financeWrite')&&editScope(t.id)?mba803TransferPlan(map,id,next,actor,stamp,newId):undefined,{applyLocally:false});
- need(tx.committed,'Transfer changed or write rejected. Refresh and retry.');notice='Transfer corrected; committee balances updated.';render();
+ const current=(await get(node)).val()||{};const guard=()=>authUser?.uid===actor.uid&&active()?.id===t.id&&can('financeWrite')&&canFullFinance()&&editScope(t.id);need(guard()&&current[id]&&JSON.stringify(mba761Canonical(current[id]))===JSON.stringify(mba761Canonical(finance.transfers[id])),'Transfer changed online. Refresh and retry.');const planned=mba803TransferPlan(current,id,next,actor,stamp,newId);need(planned,'Transfer already corrected.');const updates={};for(const [key,val] of Object.entries(planned))if(!Object.prototype.hasOwnProperty.call(current,key))updates['v3/finance/'+t.id+'/transfers/'+key]=val;need(guard()&&Object.keys(updates).length,'Account or tournament changed.');await update(ref(db),updates);if(guard()){finance.transfers=(await get(node)).val()||{};notice='Transfer corrected; committee balances updated.';render();}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mba803-transfer-edit],[data-mba803-transfer-delete]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(b.hasAttribute('data-mba803-transfer-edit')){const row=[...document.querySelectorAll('[data-mba803-transfer-row]')].find(x=>x.dataset.mba803TransferRow===b.dataset.mba803TransferEdit);if(row)row.hidden=!row.hidden;}else mba803TransferCorrect(b.dataset.mba803TransferDelete,null).catch(e=>alert(errText(e)));},true);
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-mba803-transfer-form]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();if(f.dataset.busy)return;f.dataset.busy='1';mba803TransferCorrect(f.dataset.mba803TransferForm,new FormData(f)).catch(e=>alert(errText(e))).finally(()=>delete f.dataset.busy);},true);
@@ -11297,10 +11306,12 @@ function mba803OpenMatch(id){if(mbaV75LiveRequested()||!mba761CurrentPages().has
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mba803-open]');if(b) mba803OpenMatch(b.dataset.mba803Open);},true);
 document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-mba803-open]');if(b&&['Enter',' '].includes(e.key)){e.preventDefault();mba803OpenMatch(b.dataset.mba803Open);}},true);
 const mba803PrevRender=render;
-render=function(){mba803PrevRender();const t=active(),v=document.getElementById('view');if(!t?.mbaLeague||!v||mba763Denied()||mbaV75LiveRequested())return;if(isSuper()&&['registration','categories'].includes(page))v.insertAdjacentHTML('afterbegin',mba803PoolPanel(t));
+render=function(){mba803PrevRender();const t=active(),v=document.getElementById('view');if(!t?.mbaLeague||!v||mba763Denied()||mbaV75LiveRequested())return;if(isSuper()&&['registration','categories'].includes(page))v.insertAdjacentHTML('afterbegin',mba803PoolPanel(t));if(isSuper())for(const form of v.querySelectorAll('form[data-mba783-form="pair-name"]')){if(!form.querySelector('[data-mba803-reset-pair]'))form.insertAdjacentHTML('beforeend','<button class="btn" type="button" data-mba803-reset-pair>Reset pair name</button>');}
  if(page==='fixtures'){for(const el of v.querySelectorAll('.mba792-match')){const m=t.fixtures.find(x=>x.id===el.dataset.mba763Match);if(!m)continue;const w=scoreWinner(t.results[m.id],effectiveRules(t,lookup(t,m.categoryId),m));if(w){el.classList.add('mba791-completed');if(!el.querySelector('.mba791-status'))el.insertAdjacentHTML('beforeend','<div class="mba791-status">✓ MATCH COMPLETED</div>');}}}
 };
 
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mba803-reset-pair]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const form=b.closest('form');(async()=>{const t=active();need(mba776Admin(),'Super Admin only.');await mba776Save(t.id,x=>{const pair=mba776Pairs(x,form.dataset.key).find(p=>p.e.id===form.dataset.id);need(pair?.team,'Pair not found.');pair.team.name=pair.team.players.map(p=>p.name).join(' & ');delete pair.team.mbaLeagueCustomName;});})().catch(e=>alert(errText(e)));},true);
 mbaV7InstallNavigation();
 mbaV71AddNavigationShortcuts();
 
