@@ -1485,9 +1485,10 @@ main.container>#mba-important-notices{order:3!important}
 @media print{#view .mba808-register{display:none!important}}
 </style>
 <style id="mba809-premium">
-body.mba809-loading>:not(#mba809-loader){visibility:hidden!important;pointer-events:none!important}
+body.mba809-loading>:not(#mba809-loader),body.mba809-loading>:not(#mba809-loader) *{visibility:hidden!important;pointer-events:none!important}
 #mba809-loader{display:none;background:#f4f8fd;color:#102d50;text-align:center;position:fixed;inset:0;z-index:99999;align-content:center;justify-items:center;gap:10px;padding:20px;font-size:14px}
 body.mba809-loading #mba809-loader{display:grid!important;visibility:visible!important;pointer-events:auto!important}
+#mba785-bar .mba809-quick-nav{background:#234976;border-color:#638bb6;min-height:36px;font-size:12px;font-weight:700;padding:7px 11px}#mba785-bar .mba809-quick-current{background:#feba29;color:#132b46;border-color:#feba29}
 #mba809-loader img{width:74px;height:74px;object-fit:contain;border-radius:8px}#mba809-loader b{font-size:22px;color:#011e56}
 #mba809-toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);max-width:90%;z-index:99999;background:#0c5936;color:#fff;border-radius:8px;padding:11px 16px;text-align:center;font-weight:750;box-shadow:0 4px 12px #0003}
 #mba809-toast[hidden]{display:none!important}
@@ -11758,6 +11759,17 @@ render=function(){
  const viewer=!!authUser&&mba766PermissionsReady()&&mbaV75ViewerForced(),host=document.getElementById('mba-v75-live-root');
  const safe=mba809AuthResolved&&(!authUser||mba766PermissionsReady()&&(!!readError||remoteReady)&&(!viewer||mba763Denied()||host&&!host.hidden&&document.body.classList.contains('mba-v75-live-only')));
  document.body.classList.toggle('mba809-loading',!safe);
+ const bar=document.getElementById('mba785-bar');
+ if(bar&&safe&&authUser&&remoteReady&&!readError&&!mbaV75LiveRequested()&&!mba763Denied()){
+  const permitted=mba761CurrentPages();
+  for(const [key,label] of [['umpire','👨‍⚖️ Umpire'],['fixtures','📅 Fixtures']]){
+   if(!permitted.has(key))continue;
+   const b=document.createElement('button');b.type='button';b.dataset.mba785Page=key;b.textContent=label;
+   b.className='mba809-quick-nav'+(page===key?' mba809-quick-current':'');
+   if(page===key)b.setAttribute('aria-current','page');
+   bar.appendChild(b);
+  }
+ }
  const load=document.getElementById('mba809-loading-text'),retry=document.getElementById('mba809-reload');
  if(!safe&&load){load.textContent=readError?'Could not verify account. Reload to retry.':'Checking account and permissions…';if(retry)retry.hidden=!readError;}
  if(safe&&authUser&&mbaV75LiveRequested()&&host&&!host.hidden){
