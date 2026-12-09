@@ -1,0 +1,15 @@
+{
+  "release": "11.23 TEST ONLY",
+  "status": "DRAFT — do not paste as a full rules file; current deployed rules must be exported and reviewed",
+  "reference": "MBA_TEST_Current_Rules.json (2026-11-28 historical user export)",
+  "path": "rules.v3.accessRequests.$uid..write",
+  "previousSnapshotValue": "auth != null && auth.uid === $uid",
+  "proposedValue": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && newData.child('requestedRole').val() === 'umpire' && (!newData.child('status').exists() || newData.child('status').val() === 'pending') && root.child('v3').child('appControl').child('requestsEnabled').val() !== false && root.child('v3').child('access').child(auth.uid).child('permissions').child('helpSupport').val() !== false && root.child('v3').child('access').child(auth.uid).child('permissions').child('accessRequest').val() !== false && root.child('v3').child('access').child(auth.uid).child('mbaStatus').val() !== 'revoked' && root.child('v3').child('access').child(auth.uid).child('mbaStatus').val() !== 'dismissed' && (root.child('v3').child('access').child(auth.uid).child('active').val() !== true || root.child('v3').child('access').child(auth.uid).child('role').val() === 'viewer')",
+  "notes": [
+    "Keep the existing Super Admin parent .write rule and child validation. Confirm no more permissive ancestor grants own-user overwrite.",
+    "Retain decided request records with status approved/rejected; only pending records appear in request queue. Historical deleted requests cannot be reconstructed.",
+    "New dashboard/fixture/all-match fields are presentation permissions; score writes still require scoresWrite + tournament Edit + assignment / existing server validation.",
+    "Verify new editorName and recordedBy fields in current result validation, and authenticate any server-bound identity constraints before production.",
+    "Run actual Firebase emulator or two-account TEST cases before deployment; this delta was not applied."
+  ]
+}
