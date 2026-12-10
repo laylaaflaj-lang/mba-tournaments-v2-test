@@ -35,6 +35,16 @@ def putpath(x,path,value):
     keys=path.split('/')
     for k in keys[:-1]:x=x.setdefault(k,{})
     x[keys[-1]]=copy.deepcopy(value)
+def normalized_db(x):
+    # RTDB omits null/empty nodes and can return numeric-key collections as arrays.
+    if isinstance(x,(dict,list)):
+        items=x.items() if isinstance(x,dict) else enumerate(x)
+        result={}
+        for k,v in items:
+            value=normalized_db(v)
+            if value is not None:result[str(k)]=value
+        return result or None
+    return x
 def norm(s):return re.sub(r'[^a-z0-9]','',str(s).lower())
 def save(path,x):
     tmp=path.with_suffix('.tmp')
@@ -91,6 +101,7 @@ def verify_event(tid,t,allow_extra):
     regular={k:v for k,v in obj(t.get('fixtures')).items() if not obj(v).get('mbaLeagueExtra')}
     require(len(regular)==24,'Expected 24 regular matches; found '+str(len(regular)))
     slots=set()
+    require(sorted(obj(c).get('mbaLeagueKey','') for c in cats.values())==['AB','CD','EF','GH'],'Category pool keys do not match.')
     for cid,c in cats.items():
         entries={obj(e).get('id'):e for e in vals(obj(c).get('entrants'))}
         require(len(entries)==4 and None not in entries,'Each category must contain four pairs.')
@@ -108,6 +119,7 @@ def verify_event(tid,t,allow_extra):
             team=obj(teams.get(e.get('teamId')))
             ids=[obj(p).get('id') for p in vals(team.get('players'))]
             require(len(ids)==2 and all(pid in players for pid in ids),'Pair has missing players.')
+            require(sorted(players[pid].get('pool','') for pid in ids)==sorted(c['mbaLeagueKey']),'Pair belongs to wrong pools.')
             require(len(set(ids))==2 and not seen.intersection(ids),'Duplicate player in a category.')
             seen.update(ids)
         require(len(seen)==8,'Expected eight unique players per category.')
@@ -231,7 +243,7 @@ def main():
     for path,value,etag in guarded:
         WRITES.append(path+' conditional PUT attempted')
         request(PROD,path,'PUT',value,etag=etag)
-        require(request(PROD,path)==value,'Data read-back mismatch: '+path)
+        require(normalized_db(request(PROD,path))==normalized_db(value),'Data read-back mismatch: '+path)
         print('PASS: verified '+path,flush=True)
     final=request(PROD,'/v3/tournaments/'+event_id+'.json')
     verify_event(event_id,final,True)
