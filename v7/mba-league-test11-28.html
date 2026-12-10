@@ -12257,7 +12257,7 @@ function mba813Restricted(){
  const prior=host.querySelector('.mba813-restricted');if(prior){if(prior.dataset.mba813State===(ownRequestLoaded?(mba813Pending(ownEditingRequest)?'pending':'ready'):'checking'))return;prior.remove()}
  const pending=mba813Pending(ownEditingRequest);
  const html='<details class="mba813-restricted" data-mba813-state="'+(ownRequestLoaded?(pending?'pending':'ready'):'checking')+'" '+(mba813RestrictedOpen?'open':'')+'><summary>ⓘ Help &amp; Support</summary>'+(!ownRequestLoaded?'<p>Checking request status…</p>':pending?'<p data-mba813-rstatus>Request Pending</p>':'<form data-mba813-rerequest><label>Your Name<input name="name" maxlength="80" required value="'+esc(mba813RestrictedDraft)+'"></label><button type="submit" class="btn primary" '+(mba813RequestBusy?'disabled':'')+'>Request</button></form>')+'</details>';
- host.querySelector('#mba763-hold-logout')?.insertAdjacentHTML('beforebegin',html);
+ const neutral=host.querySelector('.mba814-inner');if(neutral)neutral.insertAdjacentHTML('beforeend',html);else host.querySelector('#mba763-hold-logout')?.insertAdjacentHTML('beforebegin',html);
 }
 const mba813OldRender=render;
 render=function(){const owner=authUser?.uid||'';if(owner!==mba813Owner){mba813Owner=owner;mba813Filter='all';mba813Search='';mba813RestrictedOpen=false;mba813RestrictedUid='';mba813RestrictedDraft=''}mba813OldRender();mba813Restricted()};
