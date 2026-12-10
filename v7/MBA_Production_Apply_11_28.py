@@ -96,9 +96,19 @@ def verify_event(tid,t,allow_extra):
     require(sorted(vals(league.get('combos')))==['AB','CD','EF','GH'],'Expected A/B, C/D, E/F, G/H.')
     for pool in 'ABCDEFGH':
         require(sum(obj(x).get('pool')==pool for x in players.values())==4,'Expected four players in pool '+pool)
-    cats=obj(t.get('categories')); teams=obj(t.get('teams'))
-    require(len(cats)==4,'Expected four categories.')
+    all_cats=obj(t.get('categories')); teams=obj(t.get('teams'))
+    expected={'AB','CD','EF','GH'}
+    cats={k:v for k,v in all_cats.items() if obj(v).get('mbaLeagueKey') in expected}
     regular={k:v for k,v in obj(t.get('fixtures')).items() if not obj(v).get('mbaLeagueExtra')}
+    print('Category inventory: '+json.dumps([{'name':obj(c).get('name',''), 'leagueKey':obj(c).get('mbaLeagueKey',''), 'entries':len(vals(obj(c).get('entrants'))), 'regularMatches':sum(obj(f).get('categoryId')==cid for f in regular.values())} for cid,c in all_cats.items()],ensure_ascii=False),flush=True)
+    require(len(cats)==4,'Expected one category for each of AB/CD/EF/GH; found '+str(len(cats)))
+    require(all(obj(f).get('categoryId') in cats for f in regular.values()),'A regular fixture belongs to an unexpected category.')
+    for cid,c in all_cats.items():
+        if cid in cats:continue
+        require(not obj(c).get('mbaLeagueKey'),'Unexpected additional league pool key; review required.')
+        # Preserve auxiliary category/group definitions (including team-group metadata).
+        # Do not silently delete them or count them as one of the four playing categories.
+        require(all(obj(e).get('teamId') in teams for e in vals(obj(c).get('entrants'))),'Auxiliary category contains an unresolved team reference.')
     require(len(regular)==24,'Expected 24 regular matches; found '+str(len(regular)))
     slots=set()
     require(sorted(obj(c).get('mbaLeagueKey','') for c in cats.values())==['AB','CD','EF','GH'],'Category pool keys do not match.')
@@ -199,7 +209,7 @@ def main():
     else:
         require(event_id not in obj(pv3.get('tournaments')),'Tournament ID collides in production.')
         event=clean_setup(event_id,source,prod)
-        print('Real league setup found in TEST: 32 players, four categories, 24 matches.')
+        print('Real league setup found in TEST: 32 players, four playing categories, 24 matches. Auxiliary category definitions are preserved.')
         print('Only setup is copied. TEST scores, tie-breaks, umpire assignments and finance history are NOT copied.')
     current_public=obj(pv3.get('publicTournaments')).get(event_id)
     desired_public={'name':EVENT_NAME,'date':EVENT_DATE,'visible':True}
@@ -250,11 +260,45 @@ def main():
     pub=request(PROD,'/v3/publicTournaments/'+event_id+'.json')
     require(obj(pub).get('visible') is True,'League public catalog missing.')
     print('SUCCESS: MBA PRODUCTION Firebase release verified.')
-    print('Event:',EVENT_NAME,EVENT_DATE,'| 32 players | 24 regular matches')
+    print('Event:',EVENT_NAME,EVENT_DATE,'| 32 players | 4 playing categories | 24 regular matches')
     print('New code activation and production account/PWA smoke test remain.')
     print('No TEST or Sigma writes. Private backup retained:',folder)
+def self_test():
+    import itertools
+    tid='test-league'
+    players={};cats={};teams={};fixtures={};slot=0
+    for key in ('AB','CD','EF','GH'):
+        cid='cat'+key;entries=[]
+        for i in range(4):
+            ids=[p+str(i) for p in key]
+            for pid in ids:players[pid]={'id':pid,'name':'Example '+pid,'pool':pid[0]}
+            teamid='pair'+key+str(i)
+            teams[teamid]={'id':teamid,'players':[players[pid] for pid in ids]}
+            entries.append({'id':'entry'+key+str(i),'teamId':teamid})
+        cats[cid]={'name':key,'mbaLeagueKey':key,'entrants':entries}
+        for a,b in itertools.combinations(entries,2):
+            mid='m'+str(slot)
+            fixtures[mid]={'id':mid,'categoryId':cid,'a':a['id'],'b':b['id'],'stage':'league','slot':slot//2+1,'court':slot%2+1}
+            slot+=1
+    cats['aux']={'name':'Team groups','groups':[{'id':'group1','name':'Team A'}]}
+    t={'meta':{'id':tid,'name':EVENT_NAME,'date':EVENT_DATE,'courts':2,'mbaLeague':{'version':1,'combos':{k:k for k in ('AB','CD','EF','GH')},'players':players}},'categories':cats,'teams':teams,'fixtures':fixtures}
+    require(len(verify_event(tid,t,True))==24,'Valid auxiliary category rejected')
+    migrated=clean_setup(tid,t,{})
+    require(migrated['categories']['aux']==cats['aux'],'Auxiliary category lost')
+    for case in ('extra_match','duplicate_key','wrong_pool'):
+        bad=copy.deepcopy(t)
+        if case=='extra_match':bad['fixtures']['m0']['categoryId']='aux'
+        elif case=='duplicate_key':bad['categories']['aux']['mbaLeagueKey']='AB'
+        else:bad['meta']['mbaLeague']['players']['A0']['pool']='B'
+        try:verify_event(tid,bad,True)
+        except RuntimeError:continue
+        raise AssertionError('Failed rejection: '+case)
+    print('PASS: four playing categories + auxiliary groups, preservation, three rejection cases.')
 if __name__=='__main__':
-    try:main()
+    try:
+        if sys.argv[1:]==['--self-test']:self_test()
+        elif not sys.argv[1:]:main()
+        else:raise RuntimeError('Unknown arguments')
     except Exception as exc:
         print('STOP:',str(exc))
         print('Operations attempted:',WRITES if WRITES else 'NONE — no writes attempted.')
