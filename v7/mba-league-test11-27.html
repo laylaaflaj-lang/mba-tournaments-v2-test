@@ -12235,19 +12235,19 @@ function mba813Restricted(){
  const user=authUser,host=document.getElementById('mba763-hold-screen');
  if(!user||!host||!mba763Denied()||!mba813CanRequest(accessRecord,mba763Control,mba763ControlReady)){mba813RestrictedOpen=false;return}
  if(mba813RestrictedUid!==user.uid){mba813RestrictedUid=user.uid;mba813RestrictedDraft=String(user.displayName||accessRecord?.umpireName||user.email?.split('@')[0]||'').slice(0,80);mba813RestrictedOpen=false}
- const prior=host.querySelector('.mba813-restricted');if(prior)return;
+ const prior=host.querySelector('.mba813-restricted');if(prior){if(prior.dataset.mba813State===(ownRequestLoaded?(mba813Pending(ownEditingRequest)?'pending':'ready'):'checking'))return;prior.remove()}
  const pending=mba813Pending(ownEditingRequest);
- const html='<details class="mba813-restricted" '+(mba813RestrictedOpen?'open':'')+'><summary>ⓘ Help &amp; Support</summary>'+(!ownRequestLoaded?'<p>Checking request status…</p>':pending?'<p data-mba813-rstatus>Request Pending</p>':'<form data-mba813-rerequest><label>Your Name<input name="name" maxlength="80" required value="'+esc(mba813RestrictedDraft)+'"></label><button type="submit" class="btn primary" '+(mba813RequestBusy?'disabled':'')+'>Request</button></form>')+'</details>';
+ const html='<details class="mba813-restricted" data-mba813-state="'+(ownRequestLoaded?(pending?'pending':'ready'):'checking')+'" '+(mba813RestrictedOpen?'open':'')+'><summary>ⓘ Help &amp; Support</summary>'+(!ownRequestLoaded?'<p>Checking request status…</p>':pending?'<p data-mba813-rstatus>Request Pending</p>':'<form data-mba813-rerequest><label>Your Name<input name="name" maxlength="80" required value="'+esc(mba813RestrictedDraft)+'"></label><button type="submit" class="btn primary" '+(mba813RequestBusy?'disabled':'')+'>Request</button></form>')+'</details>';
  host.querySelector('#mba763-hold-logout')?.insertAdjacentHTML('beforebegin',html);
 }
 const mba813OldRender=render;
 render=function(){const owner=authUser?.uid||'';if(owner!==mba813Owner){mba813Owner=owner;mba813Filter='all';mba813Search='';mba813RestrictedOpen=false;mba813RestrictedUid='';mba813RestrictedDraft=''}mba813OldRender();mba813Restricted()};
 const mba813OldRequestRefresh=mba762RefreshRequestUi;
-mba762RefreshRequestUi=function(){mba813OldRequestRefresh();const el=document.querySelector('.mba813-restricted');if(el&&mba813Pending(ownEditingRequest)&&!el.querySelector('[data-mba813-rstatus]')){el.querySelector('form')?.remove();el.insertAdjacentHTML('beforeend','<p data-mba813-rstatus>Request Pending</p>')}else if(!el)mba813Restricted()};
+mba762RefreshRequestUi=function(){mba813OldRequestRefresh();mba813Restricted()};
 document.addEventListener('toggle',e=>{if(e.target.matches?.('.mba813-restricted')&&e.target.isConnected)mba813RestrictedOpen=e.target.open},true);
 document.addEventListener('input',e=>{
  if(e.target.closest('[data-mba813-rerequest]')&&e.target.name==='name')mba813RestrictedDraft=e.target.value;
- if(e.target.id==='mba813-search'){mba813Search=e.target.value;mba813RefreshViewer(true)}
+ if(e.target.id==='mba813-search'){if(document.querySelector('#mba813-viewer-rows form[data-mba809-dirty="yes"]')&&!confirm('Discard unsaved viewer changes?')){e.target.value=mba813Search;return}mba813Search=e.target.value;mba813RefreshViewer(true)}
  const f=e.target.closest('form[data-mba813-role]');if(f)f.dataset.mba809Dirty='yes';
 },true);
 document.addEventListener('submit',async e=>{
