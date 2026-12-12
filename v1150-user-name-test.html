@@ -13357,6 +13357,8 @@ async function mba855Save(){
  if(saved.exists()){
  const tx=await runTransaction(a,u=>mba855RenameRecord(u,name),{applyLocally:false});
  need(tx.committed&&tx.snapshot.val()?.umpireName===name,'Name save not verified.');accessList[id]=tx.snapshot.val();
+ }else if(mba855NamesReady&&typeof mba855Names[id]==='string'){
+ const p=ref(db,'v3/userDisplayNamesV1150/'+id);await set(p,name);need((await get(p)).val()===name,'Viewer name save not verified.');mba855Names[id]=name;
  }else if(mba813Pending(req.val())){
  const tx=await runTransaction(r,x=>mba813Pending(x)?{...x,name}:undefined,{applyLocally:false});
  need(tx.committed&&tx.snapshot.val()?.name===name,'Request name save not verified.');accessRequests[id]=tx.snapshot.val();
