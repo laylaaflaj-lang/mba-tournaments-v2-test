@@ -13024,10 +13024,11 @@ function mba846Eligible(id,u,self,owner){
  return !!id&&id!==self&&id!==owner&&!!u&&u.active===true&&u.role!=='super'&&u.mbaBackup?.record?.role!=='super'&&(!u.mbaStatus||u.mbaStatus==='active');
 }
 function mba846Plan(u,scopes,role,preset,tid){
- const permissions=u.role===role?{...(u.permissions||{})}:{...preset};
+ let permissions=u.role===role?{...(u.permissions||{})}:{...preset};
  for(const k of ['helpSupport','accessRequest','liveNoticesRead','liveFixturesRead'])if(u.permissions?.[k]!==undefined)permissions[k]=u.permissions[k];
  const next=Object.fromEntries(Object.entries(scopes||{}).map(([k,v])=>[k,{...v,...(role==='viewer'?{edit:false}:{})}]));
  if(tid)next[tid]={view:true,edit:role!=='viewer'};
+ if(mba861StaffRole(role))permissions=mba861Normalized(permissions);
  return {record:{...u,role,permissions,active:true},scopes:next};
 }
 let mba846Filters={},mba846Selection=new Set(),mba846SelectionTab='',mba846Busy=false,mba846Target='umpire',mba846Tournament='';
@@ -13231,7 +13232,7 @@ function mba850Eligible(x,self,owner,ready){
 function mba850Plan(x,tid,scopes,preset){
  const u=x.u||{email:String(x.email).trim().toLowerCase(),umpireName:String(x.name||x.email).slice(0,80),permissions:{helpSupport:true,accessRequest:true,liveNoticesRead:true}};
  const role=['admin','umpire','scorer'].includes(u.role)?u.role:'umpire';
- const permissions=role===u.role?{...u.permissions,scoresWrite:true,umpireDashboardRead:true}:{...preset};
+ const permissions=role===u.role?{...u.permissions,scoresWrite:true,umpireDashboardRead:true,umpireAllMatchesRead:true}:{...preset};
  for(const k of ['helpSupport','accessRequest','liveNoticesRead','liveFixturesRead'])if(u.permissions?.[k]!==undefined)permissions[k]=u.permissions[k];
  return {record:{...u,role,permissions,active:true,scopeOnly:u.scopeOnly??true,umpireName:u.umpireName||String(x.name||x.email).slice(0,80)},scopes:{...scopes,[tid]:{...scopes[tid],view:true,edit:true}}};
 }
@@ -13665,7 +13666,7 @@ function mba861Transition(p,kind,on){
 }
 function mba861FormSync(f,changed=null){
  if(!f)return;
- const role=f.querySelector('[name="role"]:checked,[name="role"]')?.value;
+ const role=(f.querySelector('input[name="role"]:checked')||f.querySelector('select[name="role"]'))?.value||f.dataset.originalRole;
  const isDetail=f.matches('form[data-form="access"]');
  if(isDetail&&mba861StaffRole(role)){
   const view=f.querySelector('input[name="perm"][value="umpireDashboardRead"]'),edit=f.querySelector('input[name="perm"][value="umpireEdit"]');
@@ -13673,7 +13674,7 @@ function mba861FormSync(f,changed=null){
  }
  for(const v of f.querySelectorAll('input[name="scopeView"],input[name="v"]')){
   const name=v.name==='scopeView'?'scopeEdit':'e',edit=[...f.querySelectorAll('input[name="'+name+'"]')].find(x=>x.value===v.value);
-  if(edit){if(!v.checked)edit.checked=false;edit.disabled=!v.checked||role==='viewer';}
+  if(edit){if(!v.checked||role==='viewer')edit.checked=false;edit.disabled=!v.checked||role==='viewer';}
  }
 }
 document.addEventListener('change',e=>{
