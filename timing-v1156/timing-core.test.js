@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {transition,project}=require('./timing-core');
+assert.equal(transition(null,{mode:'live'}),'start');
+assert.equal(transition({mode:'live'},{mode:'live',a:1}),null);
+assert.equal(transition({mode:'live'},{a:21,b:19}),'finish');
+assert.equal(transition({a:21,b:19},{a:21,b:18}),null);
+assert.equal(transition(null,{a:21,b:19}),null);
+assert.equal(transition({a:21,b:19},null),'clear');
+assert.deepEqual(project({s:{at:1000,kind:'start'}}),{startedAt:1000,timerBase:1000});
+assert.deepEqual(project({f:{at:2000,kind:'finish'},s:{at:1000,kind:'start'}}),{startedAt:1000,finishedAt:2000,durationMs:1000});
+assert.deepEqual(project({f:{at:2000,kind:'finish'}}),{finishedAt:2000});
+assert.deepEqual(project({s:{at:1000,kind:'start'},f:{at:2000,kind:'finish'},c:{at:3000,kind:'clear'},s2:{at:4000,kind:'start'}}),{startedAt:4000,timerBase:4000});
+assert.deepEqual(project({s:{at:1000,kind:'start'},f:{at:2000,kind:'finish'},c:{at:3000,kind:'clear'}}),{});
+console.log('11 timing core assertions passed');
