@@ -154,10 +154,12 @@ const MBA860_SELECTOR='[data-mba860-match]';
 
 const mba860Fields=['startedAt','finishedAt','durationMs','timerBase'];
 const mba860Path='v3/matchTimingV1156/';
-let mba860Key='',mba860Rows=new Map();
+let mba860Key='',mba860Rows=new Map(),mba860Allowed=[],mba860ConfigOff=null,mba860ServerOffset=0;
+onValue(ref(db,'.info/serverTimeOffset'),snap=>{const n=snap.val();mba860ServerOffset=typeof n==='number'?n:0;});
 const mba860Clock=n=>new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).format(n);
 function mba860Duration(ms){const n=Math.max(0,Math.floor(ms/1000));return Math.floor(n/60)+'m '+String(n%60).padStart(2,'0')+'s';}
-function mba860Clear(){for(const row of mba860Rows.values())for(const off of row.off)off();mba860Rows.clear();mba860Key='';}
+function mba860ClearRows(){for(const row of mba860Rows.values())for(const off of row.off)off();mba860Rows.clear();}
+function mba860Clear(){mba860ClearRows();mba860ConfigOff?.();mba860ConfigOff=null;mba860Allowed=[];mba860Key='';}
 function mba860Cards(){return [...document.querySelectorAll(MBA860_SELECTOR)].filter(el=>el.isConnected&&!el.closest('[hidden]')&&!el.closest('.mba842-hidden-panel'));}
 function mba860Id(el){return el.dataset.mba860Match||el.dataset.mba763Match||el.dataset.mba809Match;}
 function mba860Paint(){
@@ -166,23 +168,31 @@ function mba860Paint(){
   if(Number.isFinite(val.startedAt))items.push(['Started',mba860Clock(val.startedAt)]);
   if(Number.isFinite(val.finishedAt))items.push(['Finished',mba860Clock(val.finishedAt)]);
   if(Number.isFinite(val.durationMs))items.push(['Duration',mba860Duration(val.durationMs)]);
-  if(Number.isFinite(val.timerBase))items.push(['Live timer',mba860Duration(Date.now()-val.timerBase)]);
+  if(Number.isFinite(val.timerBase))items.push(['Live timer',mba860Duration(Date.now()+mba860ServerOffset-val.timerBase)]);
   let box=el.querySelector(':scope > .mba860-timing');
   if(!items.length){box?.remove();continue;}
   if(!box){box=document.createElement('div');box.className='mba860-timing';el.append(box);}
   box.replaceChildren(...items.map(([k,v])=>{const a=document.createElement('span'),b=document.createElement('small'),c=document.createElement('b');b.textContent=k;c.textContent=v;a.append(b,c);return a;}));
  }
 }
-function mba860Watch(owner,tid){
- const key=owner&&tid?owner+'|'+tid:'';
- if(key!==mba860Key){mba860Clear();mba860Key=key;document.querySelectorAll('.mba860-timing').forEach(el=>el.remove());}
+function mba860Watch(owner,tid,role){
+ const key=owner&&tid&&role?owner+'|'+tid+'|'+role:'';
+ if(key!==mba860Key){
+  mba860Clear();mba860Key=key;document.querySelectorAll('.mba860-timing').forEach(el=>el.remove());
+  if(key&&role==='super')mba860Allowed=[...mba860Fields];
+  else if(key)mba860ConfigOff=onValue(ref(db,'v3/matchTimingVisibilityV1156/'+tid+'/'+role),snap=>{
+   if(mba860Key!==key)return;
+   const cfg=snap.val()||{},next=mba860Fields.filter(f=>cfg[f]===true);
+   if(next.join('|')!==mba860Allowed.join('|')){mba860ClearRows();mba860Allowed=next;mba860Paint();mba860Watch(owner,tid,role);}
+  },()=>{if(mba860Key===key){mba860ClearRows();mba860Allowed=[];mba860Paint();}});
+ }
  if(!key)return;
  const ids=new Set(mba860Cards().map(mba860Id).filter(Boolean));
  for(const [id,row] of mba860Rows)if(!ids.has(id)){for(const off of row.off)off();mba860Rows.delete(id);}
  for(const id of ids){
   if(mba860Rows.has(id))continue;
   const row={values:{},off:[]};mba860Rows.set(id,row);
-  for(const field of mba860Fields)row.off.push(onValue(ref(db,mba860Path+tid+'/'+id+'/'+field),snap=>{
+  for(const field of mba860Allowed)row.off.push(onValue(ref(db,mba860Path+tid+'/'+id+'/'+field),snap=>{
    if(mba860Key!==key||mba860Rows.get(id)!==row)return;
    const n=snap.val();if(typeof n==='number'&&Number.isFinite(n)&&n>=0)row.values[field]=n;else delete row.values[field];mba860Paint();
   },()=>{if(mba860Key===key&&mba860Rows.get(id)===row){delete row.values[field];mba860Paint();}}));
@@ -190,7 +200,7 @@ function mba860Watch(owner,tid){
  mba860Paint();
 }
 
-function mba860GuestWatch(){mba860Watch(user&&pubs[event.value]?user.uid:'',event.value);}
+function mba860GuestWatch(){mba860Watch(user&&pubs[event.value]?user.uid:'',event.value,'guest');}
 const mba860GuestPaintBefore=paint;
 paint=function(){mba860GuestPaintBefore();mba860GuestWatch();};
 const mba860GuestFeaturesBefore=paintFeatures;
