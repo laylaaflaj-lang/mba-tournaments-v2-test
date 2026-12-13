@@ -20,7 +20,8 @@
         },
         "$other": {
           ".validate": false
-        }
+        },
+        ".read": "(auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && root.child('v3/guestV1130/catalog').child($tid).exists())"
       },
       "viewer": {
         ".validate": "newData.hasChildren(['startedAt','finishedAt','durationMs','timerBase'])",
@@ -38,7 +39,8 @@
         },
         "$other": {
           ".validate": false
-        }
+        },
+        ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && (root.child('v3/access').child(auth.uid).child('mbaStatus').val() !== 'revoked' && root.child('v3/access').child(auth.uid).child('mbaStatus').val() !== 'dismissed') && (root.child('v3/access').child(auth.uid).child('active').val() !== true || root.child('v3/access').child(auth.uid).child('role').val() === 'viewer') && ((root.child('v3/tournamentAccess').child(auth.uid).child($tid).child('view').val() === true || root.child('v3/tournamentAccess').child(auth.uid).child($tid).child('edit').val() === true) || ((root.child('v3/access').child(auth.uid).child('scopeOnly').val() !== true && root.child('v3/access').child(auth.uid).child('mbaStatus').val() !== 'held') && (root.child('v3/publicTournaments').child($tid).child('visible').val() === true || root.child('v3/quickVisibilityV1130').child('viewer').child($tid).val() === true))))"
       },
       "umpire": {
         ".validate": "newData.hasChildren(['startedAt','finishedAt','durationMs','timerBase'])",
@@ -56,7 +58,8 @@
         },
         "$other": {
           ".validate": false
-        }
+        },
+        ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && (root.child('v3/access').child(auth.uid).child('mbaStatus').val() !== 'revoked' && root.child('v3/access').child(auth.uid).child('mbaStatus').val() !== 'dismissed') && (root.child('v3/access').child(auth.uid).child('active').val() === true && (root.child('v3/access').child(auth.uid).child('role').val() === 'umpire' || root.child('v3/access').child(auth.uid).child('role').val() === 'scorer')) && ((root.child('v3/tournamentAccess').child(auth.uid).child($tid).child('view').val() === true || root.child('v3/tournamentAccess').child(auth.uid).child($tid).child('edit').val() === true) || ((root.child('v3/access').child(auth.uid).child('scopeOnly').val() !== true && root.child('v3/access').child(auth.uid).child('mbaStatus').val() !== 'held') && (root.child('v3/publicTournaments').child($tid).child('visible').val() === true || root.child('v3/quickVisibilityV1130').child('umpire').child($tid).val() === true))))"
       },
       "admin": {
         ".validate": "newData.hasChildren(['startedAt','finishedAt','durationMs','timerBase'])",
@@ -74,7 +77,8 @@
         },
         "$other": {
           ".validate": false
-        }
+        },
+        ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && (root.child('v3/access').child(auth.uid).child('mbaStatus').val() !== 'revoked' && root.child('v3/access').child(auth.uid).child('mbaStatus').val() !== 'dismissed') && (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'admin') && ((root.child('v3/tournamentAccess').child(auth.uid).child($tid).child('view').val() === true || root.child('v3/tournamentAccess').child(auth.uid).child($tid).child('edit').val() === true) || ((root.child('v3/access').child(auth.uid).child('scopeOnly').val() !== true && root.child('v3/access').child(auth.uid).child('mbaStatus').val() !== 'held') && (root.child('v3/publicTournaments').child($tid).child('visible').val() === true || root.child('v3/quickVisibilityV1130').child('admin').child($tid).val() === true))))"
       },
       "$other": {
         ".validate": false
