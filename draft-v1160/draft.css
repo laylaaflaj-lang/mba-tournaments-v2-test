@@ -1,0 +1,33 @@
+/* MBA TEST 11.60 — compact, responsive extension of the existing theme. */
+#view .mba1160-panel{padding:12px;min-width:0}
+.mba1160-heading{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.mba1160-heading h2{margin:0;font-size:clamp(18px,4.4vw,23px)}
+.mba1160-heading>span{background:#e3f1e1;color:#24552a;padding:5px 8px;border-radius:6px;font-size:11px;font-weight:600}
+.mba1160-panel>.helper{margin:6px 0}
+.mba1160-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin:10px 0}
+.mba1160-add input,.mba1160-import select,.mba1160-table select{min-width:0;width:100%;padding:7px 8px;font-size:13px;border:1px solid #aebbd0;border-radius:6px}
+.mba1160-import{display:grid;gap:6px;padding:9px;background:#e4effc;border-radius:8px;margin-bottom:10px;color:#102345}
+.mba1160-import label{font-size:13px;font-weight:800}
+.mba1160-import>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.mba1160-import small{font-size:11px;color:#3e536b}
+.mba1160-table{border:1px solid #c8d5e7;border-radius:8px;overflow:hidden;max-width:100%}
+#view .mba1160-table table{min-width:0;width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px}
+.mba1160-table th,.mba1160-table td{padding:7px 4px;vertical-align:middle;text-align:left}
+.mba1160-table th{background:#d1e1f5;color:#102345;font-weight:800;font-size:12px}
+.mba1160-table td{border-bottom:1px solid #cfdbeb}
+.mba1160-table th:nth-child(1){width:36%}.mba1160-table th:nth-child(2){width:25%}.mba1160-table th:nth-child(3){width:22%}.mba1160-table th:nth-child(4){width:17%}
+.mba1160-player{font-weight:700;overflow-wrap:anywhere}.mba1160-player span{font-weight:400}
+.mba1160-status{display:inline-block;font-size:11px;font-weight:800;padding:4px 5px;border-radius:6px;background:#ffebbb;color:#754500;max-width:100%;overflow-wrap:anywhere}
+.mba1160-status.confirmed{background:#d7f2d5;color:#145a26}
+.mba1160-row-actions{display:flex;gap:3px;flex-wrap:nowrap}
+#view .mba1160-row-actions .btn{padding:3px!important;min-width:23px;min-height:30px;font-size:17px;line-height:1}
+.mba1160-actions,.mba1160-share-buttons{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+.mba1160-actions .btn,.mba1160-share-buttons .btn{flex:1 1 auto;min-width:0;font-size:12px}
+.mba1160-message{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:6px 9px;background:#d8f3d9;color:#145a26;border-radius:7px;font-weight:700;font-size:12px}
+.mba1160-share h3{font-size:16px;margin:10px 0 4px}
+#view .mba860-timing{gap:4px;display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
+#view .mba860-timing>span{background:#e8eff8;padding:5px 6px;border-color:#d2deec}
+#view .mba860-timing>span[data-timing-kind=elapsed] b{color:#b54a08!important}
+:root[data-mba-theme=dark] .mba1160-panel .mba1160-import,:root[data-mba-theme=dark] .mba1160-panel .mba1160-table th{background:#2c4260;color:#fff}
+:root[data-mba-theme=dark] .mba1160-panel .mba1160-import small{color:#d7e4f4}
+@media(max-width:380px){#view .mba1160-panel{padding:8px}.mba1160-table th,.mba1160-table td{padding:5px 2px}.mba1160-status{font-size:10px;padding:3px 2px}.mba1160-table select{padding:5px 2px}.mba1160-row-actions{gap:1px}#view .mba1160-row-actions .btn{min-width:20px;padding:2px!important}.mba1160-import>div{grid-template-columns:minmax(0,1fr)}}

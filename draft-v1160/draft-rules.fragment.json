@@ -1,0 +1,35 @@
+{
+  "playerDraftsV1160": {
+    "$tid": {
+      ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super')))",
+      ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super'))) && root.child('v3/tournaments').child($tid).child('meta').child('mbaLeague').child('version').val() === 1",
+      "$id": {
+        ".validate": "newData.hasChildren(['id','name','createdAt'])",
+        "id": {
+          ".validate": "newData.isString() && newData.val() === $id"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && newData.val() > 0"
+        },
+        "claim": {
+          ".validate": "newData.hasChildren(['token','pool'])",
+          "token": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+          },
+          "pool": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Z]$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
