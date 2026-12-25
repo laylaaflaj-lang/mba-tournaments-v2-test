@@ -18,7 +18,7 @@ Production reference (read-only): 7ce7361f4ccefe61b44f1717e6b8b1eabbd36423 / V11
 - 10 transaction/retry assertions passed with mocked Firebase (reservation, interrupted roster/cleanup, stale update).
 - 11 existing timing-core assertions passed.
 - Full candidate JS syntax checked. Browser test harness is prepared; the local Chromium executable is missing, so real browser/PDF/PNG rendering checks remain pending. Do not count these as passed.
-- Real Firebase, role permissions, remote source tournament names, export on Android, and actual match timer NOT verified.
+- Real Firebase, role permissions, remote source tournament names, export on Android, and actual match timer NOT verified. The hosted TEST 11.60 sign-in page loaded in the cloud browser, showing the official MBA logo. No authenticated Super Admin flow has been verified.
 
 ## Firebase TEST deployment gate (do not apply blindly)
 1. Obtain authorised Firebase access; read the actual TEST RTDB Rules and privately back them up. Check ancestor read/write grants (which cannot be revoked by child rules); verify signed-in viewers, guest, admin, umpire, revoked/held users and cross-tournament clients cannot read/write private draft names. Compare actual Super Admin predicates to the draft fragment. No existing Rules may be replaced wholesale.
