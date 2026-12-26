@@ -1,5 +1,5 @@
 # MBA League Fund Transfer — TEST candidate
-The isolated preview uses fictional ₹15,000 collection and ₹12,500 expenditure. It contains no Firebase configuration, live data, credentials or production URLs. Both app panels read the same in-memory authoritative transfer state. Start a local static server in this directory and open preview.html. Run `node test-core.mjs` for the state machine checks.
+The isolated preview uses fictional ₹15,000 collection and ₹12,477 expenditure and ₹5,000 sample starting Shuttle balance. It contains no Firebase configuration, live data, credentials or production URLs. Both app panels read the same in-memory authoritative transfer state. Start a local static server in this directory and open preview.html. Run `node test-core.mjs` for the state machine checks.
  
 Scope: Super Admin-only commands, manual or opt-in automatic on new finance closure, integer-paise cash guard, pending bill guard, draft edit/clear/delete, transfer ID, duplicate protection, bidirectional reversal with reason, archive (non-destructive), audit retention. Transfer is a ledger allocation, not a bank payment. Posted transfers cannot be edited/deleted; reverse and record a replacement. Clear only resets the draft, never financial history. Automatic mode is OFF by default; flipping the toggle does not cause a transfer; repeating closure or send cannot post the same active amount again. Money totals use collected less paid expenses; outstanding bills block posting.
  
@@ -11,3 +11,8 @@ Build a dedicated Shuttle TEST environment and a trusted bridge service first. I
 The preview and pure core are implemented; the authenticated backend, Firebase rules, actual finance UI wiring and end-to-end deployment are not yet implemented or deployed. No real money or ledger records are changed by this candidate.
 
 Verification: core state-machine tests and the DOM render/action harness (`node test-view.mjs`) pass. A real Chromium layout/screenshot run was attempted, but Chromium is not installed correctly in this execution environment; run `node test-browser.cjs` after installing Playwright Chromium for visual/mobile checks.
+
+## Round amount and linked IN/OUT update
+Explicit amount Save accepts valid increases up to the verified balance, with integer-paise parsing. Round down increment choices: ₹1, ₹10, ₹50, ₹100, ₹500, ₹1,000. For ₹2,523 rounded to ₹2,500, ₹23 remains available in the originating app; it is never silently removed or classified as an expense. Manual and automatic transfer use the saved amount. Shuttle outgoing back to the tournament is a distinct transaction (not a reversal), with verified available balance, unique request ID and corresponding IN/OUT entries in both views. Reversal requires the original recipient to have sufficient verified balance. The live bridge must not count its own projections twice when deriving the source balances.
+
+Live MBA Shuttle public URL checked on 2026-12-27: V5 was visible; repository README still says V2. Reconcile deployed V5 source before integration. Tournaments Production manifest reports 11.63. No Production edits made.
