@@ -11767,7 +11767,7 @@ document.addEventListener('click',e=>{
 },true);
 const mba802Palette={
  ameen:{label:'AMEEN',base:'#65C9F3',accent:'#65C9F3',ink:'#102B52',split:1},
- nithin:{label:'NITHIN',base:'#D8A728',accent:'#006B70',ink:'#142D60',split:.65},
+ nithin:{label:'NITHIN',base:'#6533B5',accent:'#AA8BDD',ink:'#FFFFFF',split:.65},
  mubarak:{label:'MUBARAK',base:'#FFFFFF',accent:'#075BC9',ink:'#073A85',split:.59},
  faisal:{label:'FAISAL',base:'#142D60',accent:'#E07824',ink:'#FFFFFF',split:1,vertical:true},
  shalis:{label:'SHALIS',base:'#103C2D',accent:'#D4AF37',ink:'#F3D477',split:.70},
@@ -11783,7 +11783,7 @@ const mba800OldRender=render;
 render=function(){mba800OldRender();const t=active(),v=document.getElementById('view');if(!t?.mbaLeague||!v||mbaV75LiveRequested()||mba763Denied())return;
  if(page==='fixtures'&&isSuper()&&(t.mbaLeague.fixtureOrderLocked||mba800Started(t))){v.querySelectorAll('.mba783-match-edit').forEach(x=>x.remove());if(t.mbaLeague.fixtureOrderLocked)v.querySelectorAll('[data-mba783-action="clear-category"],[data-mba783-action="cancel-match"]').forEach(x=>x.disabled=true);}
  if(page==='finance'){for(const d of mba788Definitions(t)){const node=Array.from(v.querySelectorAll('details[data-mba776-panel]')).find(x=>x.dataset.mba776Panel==='teamreceipt-'+d.id);const summary=node?.querySelector('summary');if(summary&&!summary.querySelector('[aria-label="Team flag"]'))summary.insertAdjacentHTML('afterbegin',mba800Flag(t,d.id)+' ');}}
- if(['registration','teams','groups'].includes(page)){const defs=mba788Definitions(t);if(defs.length)v.insertAdjacentHTML('afterbegin','<section class="card"><h2>Team Flags · Preview</h2><div class="actions">'+defs.map(d=>'<span>'+mba800Flag(t,d.id)+'</span>').join('')+'</div><small>Team flags · sky blue, gold/teal, white/royal blue, navy/orange, green/gold, maroon/silver.</small></section>');}
+ if(['registration','teams','groups'].includes(page)){const defs=mba788Definitions(t);if(defs.length)v.insertAdjacentHTML('afterbegin','<section class="card"><h2>Team Flags · Preview</h2><div class="actions">'+defs.map(d=>'<span>'+mba800Flag(t,d.id)+'</span>').join('')+'</div><small>Team flags · sky blue, purple/lavender, white/royal blue, navy/orange, green/gold, maroon/silver.</small></section>');}
 };
 
 
