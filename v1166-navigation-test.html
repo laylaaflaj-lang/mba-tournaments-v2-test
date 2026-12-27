@@ -10693,7 +10693,7 @@ function mba789Reset(t){
 function mba789Table(t,compact=false){
  const st=mba789Stats(t);
  const status=st.champion?'Winner · '+st.champion.name:st.stale?'Tie-break requires review / reset':st.roundPending?'Tie-break round in progress':st.complete&&st.leaders.length>=2?'Tie-break required · '+st.leaders.length+' teams':!st.ready?'Complete team assignments':'League in progress';
- return '<section class="mba789-points"><h2>Overall Team Points · '+st.done+'/'+mba797MatchCount(t)+'</h2><table><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>PTS</th></tr></thead><tbody>'+st.rows.map(r=>'<tr><td>'+(st.rows.findIndex(x=>x.pts===r.pts)+1)+'</td><td><b>'+mba802FlagSvg(r.name)+' '+esc(r.name)+'</b></td><td>'+r.p+'</td><td>'+r.w+'</td><td>'+r.l+'</td><td class="mba789-total">'+r.pts+'</td></tr>').join('')+'</tbody></table><p>'+esc(status)+'</p>'+mba857ReportControls(t,'overall')+'</section>';
+ return '<section class="mba789-points"><h2>Overall Team Points · '+st.done+'/'+mba797MatchCount(t)+'</h2><table><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>PTS</th></tr></thead><tbody>'+st.rows.map(r=>'<tr><td>'+(st.rows.findIndex(x=>x.pts===r.pts)+1)+'</td><td class="mba1166-roster-points"><b>'+mba802FlagSvg(r.name)+(isSuper()?' '+esc(r.name):'')+'</b></td><td>'+r.p+'</td><td>'+r.w+'</td><td>'+r.l+'</td><td class="mba789-total">'+r.pts+'</td></tr>').join('')+'</tbody></table><p>'+esc(status)+'</p>'+mba857ReportControls(t,'overall')+'</section>';
 }
 function mba789TiePanel(t){
  if(!isSuper())return '';
@@ -11496,7 +11496,7 @@ mbaV75RenderLive=function(){
  let content='';
  if(t&&mba762LiveTab==='umpire'&&mba858LiveUmpireAllowed(t))content=mba858GroupedView(t,mba858LiveUmpireRows(t));
  else if(t&&mba762LiveTab==='points')content=t.mbaLeague?mba776Keys(t).map(k=>{const c=mba776Cat(t,k);return c?'<details><summary>'+esc(k[0]+'/'+k[1])+' · Points</summary><table class="mba-v75-table"><thead><tr><th>Pair</th><th>P</th><th>W</th><th>PTS</th></tr></thead><tbody>'+standings(t,c.id).map(r=>'<tr><td>'+esc(entryLabel(t,c,r.id))+'</td><td>'+r.p+'</td><td>'+r.w+'</td><td>'+r.pts+'</td></tr>').join('')+'</tbody></table></details>':'';}).join(''):mbaV75LiveStandings(t);
- else if(t&&mba762LiveTab==='teams')content=mba793ReportTeams(t).map(g=>'<details><summary>'+mba800Flag(t,g.id)+' '+esc(g.name)+'</summary>'+g.players.map(p=>'<div>'+esc(p.name)+(p.club?' <b>('+esc(p.club)+')</b>':'')+'</div>').join('')+'</details>').join('');
+ else if(t&&mba762LiveTab==='teams')content=mba1166RosterUI(t);
  else if(t&&mba762LiveTab!=='live'&&mba762LiveTab){const ms=t.fixtures.filter(m=>mba762LiveTab==='results'?!!scoreWinner(t.results[m.id],effectiveRules(t,lookup(t,m.categoryId),m)):!scoreWinner(t.results[m.id],effectiveRules(t,lookup(t,m.categoryId),m)));content=ms.map(m=>t.mbaLeague?mba793LiveMatch(t,m):'<article class="mba-v75-live-match"><b>'+esc(participants(t,m).join(' vs '))+'</b><small>'+esc(t.results[m.id]?.a??'')+' – '+esc(t.results[m.id]?.b??'')+'</small><small>Umpire: '+esc(mba809UmpireName(t,m)||'Unassigned')+'</small></article>').join('')||'<p>No matches in this section.</p>';}
  const live=t&&feature('live')?'<div class="mba784-live-top"><small><b>LIVE SCORE</b></small>'+ (t.fixtures.filter(m=>t.results[m.id]?.mode==='live').map(m=>t.mbaLeague?mba793LiveMatch(t,m):mbaV75LiveCard(t,m)).join('')||'<p class="mba-v75-muted">No live match right now.</p>')+'</div>':'';
  host.innerHTML='<header class="mba-v75-live-header"><h1>'+esc(t?.name||'MBA Tournaments')+'</h1><span class="mba-v75-live-pill">LIVE VIEW</span></header><div class="mba-v75-live-body">'+live+(t?.mbaLeague&&feature('overall')?mba789Table(t,true):'')+'<div class="mba-v75-live-controls">'+(store.tournaments.length?'<label>Tournament<select id="mba-v75-live-tournament">'+store.tournaments.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===t?.id?'selected':'')+'>'+esc(mba792TournamentLabel(x))+'</option>').join('')+'</select></label>':'<p>No tournament currently available. Ask Super Admin to verify your tournament View access or global Viewer settings.</p>')+'<div class="mba-v75-live-ctrl-actions">'+(!mbaV75ViewerForced()?'<button data-mba-v75-live-exit type="button">Exit Live View</button>':'')+'<button data-mba-v75-logout type="button">Logout</button></div></div>'+(tabs.length?'<div class="mba762-live-tabs">'+tabs.map(k=>'<button type="button" data-mba762-live-tab="'+k+'" aria-pressed="'+(mba762LiveTab===k)+'">'+names[k]+'</button>').join('')+'</div>':'')+(content?'<section><h2>'+esc(names[mba762LiveTab])+'</h2>'+content+'</section>':'')+(feature('notices')?'<div id="mba763-live-notices">'+mba763LiveNotices()+'</div>':'')+'<div class="mba793-live-support">'+mba762RequestPanel()+'</div><footer>App created by Usthad</footer></div>';
@@ -14187,6 +14187,103 @@ const mba1166LiveBefore=mbaV75RenderLive;
 mbaV75RenderLive=function(){mba1166NavRestore();mba1166LiveBefore();mba1166NavSave();};
 window.addEventListener('pagehide',mba1166NavSave);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')mba1166NavSave();});
+
+
+/* V11.66 TEST: common compact team presentation and scoped roster exports. */
+const mba1166TeamCss='.mba1166-roster{color:#153454!important;display:grid;gap:8px}.mba1166-roster h3{margin:0;color:#153454!important}.mba1166-roster-card{background:#fff!important;border:1px solid #c6d6e6;border-radius:10px;padding:7px;color:#153454!important}.mba1166-roster-card>summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;color:#153454!important}.mba1166-roster-card summary svg{width:94px!important;flex-shrink:0}.mba1166-roster-card summary small{color:#526b81!important;display:block}.mba1166-roster-row{display:grid;grid-template-columns:38px 1fr 1fr;gap:7px;align-items:center;border-top:1px solid #dbe6f0;padding:6px 0;color:#153454!important}.mba1166-roster-row>strong{background:#e0e9f5;border-radius:5px;text-align:center;padding:5px;font-size:11px}.mba1166-roster-row span{min-width:0;overflow-wrap:anywhere;font-size:12px;font-weight:700}.mba1166-roster-row small{font-size:10px;display:block;color:#526b81!important;font-weight:normal}.mba1166-roster-actions{display:flex;gap:5px;flex-wrap:wrap;padding:6px 0}.mba1166-roster-actions button{font-size:11px;padding:5px 8px}.mba1166-roster-points svg{width:76px!important;max-width:100%!important}.mba1166-roster-dialog{max-width:min(95vw,650px);max-height:85vh;overflow:auto;background:#fff;color:#153454;border:1px solid #c6d6e6;border-radius:12px;padding:12px}.mba1166-roster-dialog::backdrop{background:#142c4b99}#mba-v75-live-root section:has(>.mba1166-roster)>h2{color:#153454!important}';
+const mba1166RosterStyle=document.createElement('style');mba1166RosterStyle.textContent=mba1166TeamCss;document.head.append(mba1166RosterStyle);
+function mba1166PlayerLabel(p){
+ const club=String(p?.club||'').trim(),raw=String(p?.name||'').trim();
+ if(!club)return {name:raw,club:''};
+ // Display the separate club once; do not rewrite the saved name.
+ const tail=' '+club,base=raw.toUpperCase().endsWith(tail.toUpperCase())?raw.slice(0,-tail.length).trim():raw;
+ return {name:base||raw,club};
+}
+function mba1166RosterData(t){
+ const keys=mba776Keys(t),order=mba793ReportTeams(t),preferred=['ameen','nithin','faisal','shalis','fameer'];
+ const nameKey=g=>String(g.name).toLowerCase().replace(/^team\s+/,'').trim();
+ if(preferred.every(n=>order.some(g=>nameKey(g)===n)))order.sort((a,b)=>(preferred.includes(nameKey(a))?preferred.indexOf(nameKey(a)):99)-(preferred.includes(nameKey(b))?preferred.indexOf(nameKey(b)):99));
+ return order.map(g=>{
+  const list=g.players.map((p,i)=>({...mba1166PlayerLabel(p),pool:String(p.pool||'').toUpperCase(),i})),used=new Set(),rows=[];
+  for(const k of keys){const letters=String(k).split('');const buckets=letters.map(a=>list.filter(p=>p.pool===a&&!used.has(p.i)));
+   // Keep the actual categories; never fabricate a pair where a pool is duplicated or missing.
+   if(buckets.length===2&&buckets.every(x=>x.length<=1)&&buckets.some(x=>x.length)){
+    const players=buckets.map(b=>b[0]||null);players.filter(Boolean).forEach(p=>used.add(p.i));rows.push({cat:k,players});
+   }
+  }
+  for(const p of list)if(!used.has(p.i))rows.push({cat:p.pool||'—',players:[p]});
+  return {id:g.id,name:g.name,rows,count:list.length,pairs:rows.filter(x=>x.players.filter(Boolean).length===2).length};
+ });
+}
+function mba1166RosterAllowed(t){
+ if(!mba1166NavReady()||!t?.mbaLeague||active()?.id!==t.id)return false;
+ if(mbaV75LiveRequested())return mba762LiveTab==='teams'&&mba793Feature('teams')&&mba762LiveTabs(t).includes('teams');
+ return page==='teams'&&mba761CurrentPages().has('teams');
+}
+function mba1166RosterFlag(g){return g.id==='unassigned'?'<b>'+esc(g.name)+'</b>':mba802FlagSvg(g.name);}
+function mba1166RosterRows(g){return g.rows.map(row=>'<div class="mba1166-roster-row"><strong>'+esc(row.cat)+'</strong>'+[0,1].map(i=>{const p=row.players[i];return p?'<span><small>'+esc(p.pool)+'</small>'+esc(p.name)+(p.club?'<small>'+esc(p.club)+'</small>':'')+'</span>':'<span>—</span>';}).join('')+'</div>').join('');}
+function mba1166TeamOpenKey(){return 'mba-team-open-v1:'+firebaseConfig.projectId+'|'+authUser.uid+'|'+active().id;}
+function mba1166TeamOpen(){try{return localStorage.getItem(mba1166TeamOpenKey());}catch{return null;}}
+function mba1166RosterCard(g,open=false,actions=true){
+ return '<details class="mba1166-roster-card" '+(actions?'data-mba1166-team-open="'+esc(g.id)+'" ':'')+(open?'open':'')+'><summary>'+mba1166RosterFlag(g)+'<span>'+g.count+' players · '+g.pairs+' pairs<small>Category-wise roster</small></span></summary>'+mba1166RosterRows(g)+(actions?'<div class="mba1166-roster-actions"><button class="btn" data-mba1166-team-share="'+esc(g.id)+'">Share Card</button></div>':'')+'</details>';
+}
+function mba1166RosterUI(t){
+ const groups=mba1166RosterData(t),saved=mba1166TeamOpen();
+ return '<section class="mba1166-roster"><h3>Teams &amp; Players · '+groups.filter(g=>g.id!=='unassigned').length+' teams</h3><div class="mba1166-roster-actions"><button class="btn primary" data-mba1166-team-share="all">All Teams · Share / PDF / HTML</button></div>'+groups.map((g,i)=>mba1166RosterCard(g,saved===null?i===0:g.id===saved)).join('')+'</section>';
+}
+function mba1166RosterExportHtml(t,groups){
+ return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(t.name)+' · Teams</title><style>'+mba1166TeamCss+'body{font:16px Arial,sans-serif;color:#153454;margin:16px}article{break-after:page;page-break-after:always;max-width:700px;margin:0 auto 20px;border:1px solid #c6d6e6;padding:16px;border-radius:10px}article:last-child{break-after:auto;page-break-after:auto}article header{text-align:center}article svg{width:180px!important}article h1{font-size:26px}footer{margin-top:14px;color:#526b81}@page{size:A4 portrait;margin:12mm}@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}article{border:0}}</style>'+groups.map(g=>'<article><header><h1>'+esc(t.name)+'</h1><p>'+esc(dateShow(t.date))+'</p>'+mba1166RosterFlag(g)+'<p>'+g.count+' players · '+g.pairs+' pairs</p></header>'+mba1166RosterRows(g)+'<footer>App created by Usthad</footer></article>').join('')+'</html>';
+}
+function mba1166RosterCanvases(t,groups){
+ const pages=[];
+ for(const g of groups){for(let off=0;off<Math.max(1,g.rows.length);off+=7){
+  const p=mba793Page(t,'Teams & Players',g.count+' players · '+g.pairs+' pairs','portrait'),c=p.c;
+  if(g.id==='unassigned')mba793Text(c,g.name,60,262,p.w-120,30,true);
+  else mba801CanvasFlag(c,g.name,(p.w-360)/2,195,360,202);
+  let y=425;
+  for(const row of g.rows.slice(off,off+7)){
+   c.fillStyle='#eff4f9';c.fillRect(45,y,p.w-90,142);c.fillStyle='#173c62';c.fillRect(55,y+13,120,116);
+   mba793Text(c,row.cat,70,y+78,92,31,true,'#fff');mba793Line(c,650,y+15,650,y+127);
+   for(let i=0;i<2;i++){const player=row.players[i],x=i?676:198;if(!player){mba793Text(c,'—',x,y+71,420,27,true);continue;}
+    mba793Text(c,player.pool,x,y+35,410,21,true,'#506479');mba793Text(c,player.name,x,y+72,410,32,true);if(player.club)mba793Text(c,player.club,x,y+109,410,23,false,'#506479');}
+   y+=155;
+  }
+  pages.push(p);
+ }}
+ pages.forEach((p,i)=>mba793Foot(p,i+1,pages.length));return pages.map(p=>p.canvas);
+}
+function mba1166RosterDialog(t,id){
+ if(!mba1166RosterAllowed(t))return;
+ const all=mba1166RosterData(t),selected=id==='all'?all:all.filter(g=>g.id===id);if(!selected.length)return;
+ const sig=JSON.stringify(selected),owner=authUser.uid,tid=t.id,still=()=>authUser?.uid===owner&&active()?.id===tid&&mba1166RosterAllowed(active())&&JSON.stringify(mba1166RosterData(active()).filter(g=>id==='all'||g.id===id))===sig;
+ const d=document.createElement('dialog');d.className='mba1166-roster-dialog';d.setAttribute('aria-label','Team Share Card');
+ d.innerHTML='<h2>Team Share Card</h2><div class="mba1166-roster">'+selected.map(g=>mba1166RosterCard(g,true,false)).join('')+'</div><div class="mba1166-roster-actions"><button class="btn primary" data-format="share">WhatsApp / Share</button><button class="btn" data-format="png">HD Image</button><button class="btn" data-format="pdf">PDF</button><button class="btn" data-format="html">HTML</button><button class="btn" data-format="close">Close</button></div><small role="status"></small>';
+ d.mba1166Still=still;document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+ d.addEventListener('click',async e=>{const b=e.target.closest('[data-format]');if(!b)return;const fmt=b.dataset.format;if(fmt==='close'){d.close();return;}
+  if(!still()){d.close();return alert('Team information or permission changed. Reopen Teams.');}
+  b.disabled=true;const status=d.querySelector('[role=status]');status.textContent='Preparing export…';
+  try{const stem=mbaFileStem(t.name)+'-'+(id==='all'?'All-Teams':mbaFileStem(selected[0].name));
+   if(fmt==='html'){if(still())await mbaDownloadBlob(new Blob([mba1166RosterExportHtml(t,selected)],{type:'text/html'}),stem+'.html');}
+   else {const pages=mba1166RosterCanvases(t,selected);if(!still())throw Error('Permission or roster changed');
+    if(fmt==='pdf')await mbaDownloadBlob(mbaPdfFromCanvases(pages,'portrait'),stem+'.pdf');
+    else {const files=[];for(let i=0;i<pages.length;i++){const blob=await mbaCanvasBlob(pages[i]);files.push(new File([blob],stem+'-'+(i+1)+'.png',{type:'image/png'}));}
+      if(!still())throw Error('Permission or roster changed');
+      if(fmt==='share'&&navigator.canShare?.({files}))try{await navigator.share({files,title:t.name+' · Teams'});status.textContent='Shared';return;}catch(err){if(err.name==='AbortError')return;}
+      if(files.length===1)await mbaDownloadBlob(files[0],files[0].name);else await mbaDownloadBlob(await mbaV374PngZip(files),stem+'-HD.zip');
+    }
+   }
+   status.textContent='Ready · separate team pages';
+  }catch(err){status.textContent=err.message||String(err);}finally{if(b.isConnected)b.disabled=false;}
+ });
+}
+document.addEventListener('toggle',e=>{const box=e.target;if(!box.matches?.('details[data-mba1166-team-open]')||!box.isConnected||!mba1166RosterAllowed(active()))return;try{const id=box.dataset.mba1166TeamOpen;if(box.open){localStorage.setItem(mba1166TeamOpenKey(),id);}else if(mba1166TeamOpen()===id)localStorage.setItem(mba1166TeamOpenKey(),'');}catch{}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mba1166-team-share]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const t=active();if(mba1166RosterAllowed(t))mba1166RosterDialog(t,b.dataset.mba1166TeamShare);},true);
+const mba1166OriginalTeamView=teamView;
+teamView=function(t){if(!isSuper()&&t?.mbaLeague&&mba1166RosterAllowed(t)){const controls=can('teamsWrite')?'<details class="card"><summary>Authorized Team Management</summary>'+mba1166OriginalTeamView(t)+'</details>':'';return mba1166RosterUI(t)+controls;}return mba1166OriginalTeamView(t);};
+
+function mba1166RosterDialogGuard(){for(const d of document.querySelectorAll('.mba1166-roster-dialog[open]'))if(!d.mba1166Still?.())d.close();}
+const mba1166RosterRender=render;render=function(){mba1166RosterRender();mba1166RosterDialogGuard();};
+const mba1166RosterLive=mbaV75RenderLive;mbaV75RenderLive=function(){mba1166RosterLive();mba1166RosterDialogGuard();};
 
 mbaV7InstallNavigation();
 mbaV71AddNavigationShortcuts();
