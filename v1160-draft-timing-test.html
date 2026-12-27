@@ -11769,7 +11769,9 @@ const mba802Palette={
  ameen:{label:'AMEEN',base:'#65C9F3',accent:'#65C9F3',ink:'#102B52',split:1},
  nithin:{label:'NITHIN',base:'#FFFFFF',accent:'#D4AF37',ink:'#142D60',split:.65},
  mubarak:{label:'MUBARAK',base:'#FFFFFF',accent:'#075BC9',ink:'#073A85',split:.59},
- faisal:{label:'FAISAL',base:'#142D60',accent:'#FFFFFF',ink:'#FFFFFF',split:1,vertical:true}
+ faisal:{label:'FAISAL',base:'#142D60',accent:'#FFFFFF',ink:'#FFFFFF',split:1,vertical:true},
+ shalis:{label:'SHALIS',base:'#103C2D',accent:'#D4AF37',ink:'#F3D477',split:.70},
+ fameer:{label:'FAMEER',base:'#7B1838',accent:'#D8DEE7',ink:'#FFFFFF',split:.70}
 };
 function mba802FlagSpec(name){const raw=String(name||'').trim().replace(/^team\s+/i,''),key=raw.toLowerCase().replace(/[^a-z]/g,'');return mba802Palette[(['nigin','nithinbh','najeen'].includes(key)?'nithin':key)]||{label:raw.toUpperCase()||'UNASSIGNED',base:'#E4E9EF',accent:'#E4E9EF',ink:'#26384C',split:1};}
 function mba802FlagSvg(name){const d=mba802FlagSpec(name),cx=d.vertical?90:100,ty=d.split<1?(d.split<.6?27:30):42,ny=d.split<1?(d.split<.6?57:62):75,fs=d.label.length>7?26:29;
@@ -11781,7 +11783,7 @@ const mba800OldRender=render;
 render=function(){mba800OldRender();const t=active(),v=document.getElementById('view');if(!t?.mbaLeague||!v||mbaV75LiveRequested()||mba763Denied())return;
  if(page==='fixtures'&&isSuper()&&(t.mbaLeague.fixtureOrderLocked||mba800Started(t))){v.querySelectorAll('.mba783-match-edit').forEach(x=>x.remove());if(t.mbaLeague.fixtureOrderLocked)v.querySelectorAll('[data-mba783-action="clear-category"],[data-mba783-action="cancel-match"]').forEach(x=>x.disabled=true);}
  if(page==='finance'){for(const d of mba788Definitions(t)){const node=Array.from(v.querySelectorAll('details[data-mba776-panel]')).find(x=>x.dataset.mba776Panel==='teamreceipt-'+d.id);const summary=node?.querySelector('summary');if(summary&&!summary.querySelector('[aria-label="Team flag"]'))summary.insertAdjacentHTML('afterbegin',mba800Flag(t,d.id)+' ');}}
- if(['registration','teams','groups'].includes(page)){const defs=mba788Definitions(t);if(defs.length)v.insertAdjacentHTML('afterbegin','<section class="card"><h2>Team Flags · Preview</h2><div class="actions">'+defs.map(d=>'<span>'+mba800Flag(t,d.id)+'</span>').join('')+'</div><small>Team flags · sky blue, white/gold, white/royal blue, navy/white.</small></section>');}
+ if(['registration','teams','groups'].includes(page)){const defs=mba788Definitions(t);if(defs.length)v.insertAdjacentHTML('afterbegin','<section class="card"><h2>Team Flags · Preview</h2><div class="actions">'+defs.map(d=>'<span>'+mba800Flag(t,d.id)+'</span>').join('')+'</div><small>Team flags · sky blue, white/gold, white/royal blue, navy/white, green/gold, maroon/silver.</small></section>');}
 };
 
 
