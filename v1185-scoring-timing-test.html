@@ -6350,7 +6350,7 @@ function mbaKLiveStatus(){
  if(u?.editFinal){n.textContent='Editing saved result locally · Finish & Save to confirm changes';return;}
  n.textContent=mbaKLiveError?'⚠ Live sync unavailable: '+mbaKLiveError:
    mbaKLiveOkay?'🟢 Point synced online · Approved viewers can follow live':
-   (u&&u.a===0&&u.b===0)?'🏸 Tap + Point / Tick Grid to start live scores':'⏳ Syncing points online…';
+   (u&&u.a===0&&u.b===0)?(mba1185NeedStart()?'🏸 Tap Start Match before scoring':'🏸 Tap + Point / Tick Grid to record points'):'⏳ Syncing points online…';
 }
 function mba767UndoFlags(current){
  return {
