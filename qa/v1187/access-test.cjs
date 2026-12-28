@@ -1,0 +1,22 @@
+const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
+const {ref,set,get,update,serverTimestamp}=require('firebase/database');
+const fs=require('node:fs'),a=require('node:assert/strict');
+(async()=>{const env=await initializeTestEnvironment({projectId:'demo-mba-archive',database:{rules:fs.readFileSync('emulator-rules.json','utf8')}});
+const db=id=>env.authenticatedContext(id,{firebase:{sign_in_provider:'password'}}).database(),owner=db('owner'),ump=db('ump'),access='v3/access/ump',scopes='v3/tournamentAccess/ump',six='v3/tournaments/six',five='v3/tournaments/five';
+const record={active:true,role:'umpire',scopeOnly:true,permissions:{scoresWrite:true,umpireDashboardRead:true,umpireAllMatchesRead:true,umpireEdit:false}},history={five:{view:true,edit:true}};
+try{
+await env.withSecurityRulesDisabled(async c=>set(ref(c.database()),{v3:{access:{owner:{active:true,role:'super'},ump:record},appControl:{mode:'normal'},tournamentAccess:{ump:history},quickVisibilityV1130:{umpire:{six:true}},tournaments:{five:{meta:{settings:{eventStatus:'completed'}},fixtures:{m:{stage:'league',a:'a',b:'b'}}},six:{meta:{settings:{eventStatus:'active'}},fixtures:{m:{stage:'league',a:'a',b:'b'}}}}}}));
+await assertSucceeds(get(ref(ump,five)));await assertFails(get(ref(ump,six)));
+const initial={mode:'live',a:0,b:0,updatedAt:serverTimestamp(),editorUid:'ump',undoA:false,undoB:false};
+await assertFails(set(ref(ump,six+'/results/m'),initial));
+await assertFails(set(ref(ump,scopes+'/six'),{view:true,edit:true}));
+await assertFails(set(ref(owner,scopes+'/six'),{view:false,edit:true}));
+const staged={...record,updatedBy:'owner',updatedAt:1234},next={...history,six:{view:true,edit:false}};
+await assertSucceeds(update(ref(owner),{[access]:staged,[scopes]:next}));
+const savedAccess=(await get(ref(owner,access))).val(),savedScopes=(await get(ref(owner,scopes))).val();
+a.equal(savedAccess.updatedAt,1234);a.deepEqual(savedScopes,next);a.deepEqual((await get(ref(ump,scopes))).val(),next);await assertSucceeds(get(ref(ump,six)));await assertFails(set(ref(ump,six+'/results/m'),initial));
+const editable={...next,six:{view:true,edit:true}};
+await assertSucceeds(update(ref(owner),{[access]:{...staged,updatedAt:1235},[scopes]:editable}));a.deepEqual((await get(ref(owner,scopes))).val(),editable);await assertSucceeds(set(ref(ump,six+'/results/m'),initial));
+await assertSucceeds(update(ref(owner),{[access]:{...staged,updatedAt:1236},[scopes]:history}));await assertFails(get(ref(ump,six)));
+console.log('PASS: exact TEST owner atomic individual scope save/readback; archived history retained; Quick cannot override scoped account; direct View no score write; explicit Edit required; self-grant and invalid edit-without-view denied; revoked current View no current access.');
+}finally{await env.cleanup()}})().catch(e=>{console.error(e);process.exit(1)});

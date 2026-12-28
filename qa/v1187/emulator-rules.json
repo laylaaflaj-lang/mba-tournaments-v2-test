@@ -1,0 +1,305 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "v3": {
+      "quickVisibilityV1130": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super'))",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super'))",
+        "$other": {
+          ".validate": false
+        },
+        "viewer": {
+          ".read": "((auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held') && root.child('v3/access').child(auth.uid).child('scopeOnly').val() !== true) && (root.child('v3/access').child(auth.uid).child('active').val() !== true || root.child('v3/access').child(auth.uid).child('role').val() === 'viewer'))",
+          "$tid": {
+            ".validate": "newData.val() === true && root.child('v3/tournaments').child($tid).exists()"
+          }
+        },
+        "admin": {
+          ".read": "((auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held') && root.child('v3/access').child(auth.uid).child('scopeOnly').val() !== true) && (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'admin'))",
+          "$tid": {
+            ".validate": "newData.val() === true && root.child('v3/tournaments').child($tid).exists()"
+          }
+        },
+        "umpire": {
+          ".read": "((auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held') && root.child('v3/access').child(auth.uid).child('scopeOnly').val() !== true) && (root.child('v3/access').child(auth.uid).child('active').val() === true && (root.child('v3/access').child(auth.uid).child('role').val() === 'umpire' || root.child('v3/access').child(auth.uid).child('role').val() === 'scorer')))",
+          "$tid": {
+            ".validate": "newData.val() === true && root.child('v3/tournaments').child($tid).exists()"
+          }
+        }
+      },
+      "guestV1130": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super'))",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super'))",
+        "catalog": {
+          ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super'))) || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held'))",
+          "$tid": {
+            ".validate": "newData.hasChildren(['name','date','features']) && root.child('v3/tournaments').child($tid).exists()",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 120"
+            },
+            "date": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "features": {
+              ".validate": "newData.hasChildren(['live','fixtures','results','overall','categories','notices'])",
+              "live": {
+                ".validate": "newData.isBoolean()"
+              },
+              "fixtures": {
+                ".validate": "newData.isBoolean()"
+              },
+              "results": {
+                ".validate": "newData.isBoolean()"
+              },
+              "overall": {
+                ".validate": "newData.isBoolean()"
+              },
+              "categories": {
+                ".validate": "newData.isBoolean()"
+              },
+              "notices": {
+                ".validate": "newData.isBoolean()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "content": {
+          "$tid": {
+            "fixtures": {
+              ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super'))) || ((auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held')) && root.child('v3/guestV1130/catalog').child($tid).child('features').child('fixtures').val() === true)",
+              "$id": {
+                ".validate": "newData.hasChildren(['category','sideA','sideB','court','slot'])",
+                "category": {
+                  ".validate": "newData.isString() && newData.val().length <= 120"
+                },
+                "sideA": {
+                  ".validate": "newData.isString() && newData.val().length <= 240"
+                },
+                "sideB": {
+                  ".validate": "newData.isString() && newData.val().length <= 240"
+                },
+                "court": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "slot": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "results": {
+              ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super'))) || ((auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held')) && root.child('v3/guestV1130/catalog').child($tid).child('features').child('results').val() === true)",
+              "$id": {
+                ".validate": "newData.hasChildren(['category','sideA','sideB','court','slot','winner'])",
+                "category": {
+                  ".validate": "newData.isString() && newData.val().length <= 120"
+                },
+                "sideA": {
+                  ".validate": "newData.isString() && newData.val().length <= 240"
+                },
+                "sideB": {
+                  ".validate": "newData.isString() && newData.val().length <= 240"
+                },
+                "court": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "slot": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "winner": {
+                  ".validate": "newData.val() === 'a' || newData.val() === 'b'"
+                },
+                "a": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "b": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "overall": {
+              ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super'))) || ((auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held')) && root.child('v3/guestV1130/catalog').child($tid).child('features').child('overall').val() === true)",
+              "$id": {
+                ".validate": "newData.hasChildren(['name','played','won','lost','points'])",
+                "name": {
+                  ".validate": "newData.isString() && newData.val().length <= 240"
+                },
+                "played": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "won": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "lost": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "points": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "categories": {
+              ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super'))) || ((auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held')) && root.child('v3/guestV1130/catalog').child($tid).child('features').child('categories').val() === true)",
+              "$category": {
+                ".validate": "newData.hasChildren(['name','rows'])",
+                "name": {
+                  ".validate": "newData.isString() && newData.val().length <= 120"
+                },
+                "rows": {
+                  "$id": {
+                    ".validate": "newData.hasChildren(['name','played','won','lost','points'])",
+                    "name": {
+                      ".validate": "newData.isString() && newData.val().length <= 240"
+                    },
+                    "played": {
+                      ".validate": "newData.isNumber() && newData.val() >= 0"
+                    },
+                    "won": {
+                      ".validate": "newData.isNumber() && newData.val() >= 0"
+                    },
+                    "lost": {
+                      ".validate": "newData.isNumber() && newData.val() >= 0"
+                    },
+                    "points": {
+                      ".validate": "newData.isNumber() && newData.val() >= 0"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  }
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "noticeIds": {
+              ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super'))) || ((auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held')) && root.child('v3/guestV1130/catalog').child($tid).child('features').child('notices').val() === true)",
+              "$id": {
+                ".validate": "newData.val() === true"
+              }
+            },
+            "liveIds": {
+              ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super'))) || ((auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held')) && root.child('v3/guestV1130/catalog').child($tid).child('features').child('live').val() === true)",
+              "$id": {
+                ".validate": "newData.val() === true"
+              }
+            },
+            "$other": {
+              ".validate": false
+            },
+            "notices": {
+              "$id": {
+                ".validate": "newData.hasChildren(['title','body','expiresAt','createdAt'])",
+                "title": {
+                  ".validate": "newData.isString() && newData.val().length <= 80"
+                },
+                "body": {
+                  ".validate": "newData.isString() && newData.val().length <= 300"
+                },
+                "expiresAt": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "createdAt": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "$other": {
+                  ".validate": false
+                },
+                ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super'))) || (((auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held')) && root.child('v3/guestV1130/catalog').child($tid).child('features').child('notices').val() === true) && root.child('v3/announcements').child($id).exists() && root.child('v3/noticeVisibility').child($id).child('hidden').val() !== true && root.child('v3/announcements').child($id).child('expiresAt').val() > now && (root.child('v3/announcements').child($id).child('audience').val() === 'all' || (root.child('v3/announcements').child($id).child('audience').val() === 'tournament' && root.child('v3/announcements').child($id).child('tournamentId').val() === $tid)))",
+                "appearance": {
+                  ".validate": "newData.isString() && newData.val().length <= 100 && newData.val().matches(/^(modern|classic|mono|malayalam)\\|(normal|medium|large|extra)\\|(bold|normal)\\|(italic|normal)\\|(underline|none)\\|(white|yellow|red|green|blue|dark)\\|(navy|green|red|black|purple|light)\\|(left|center|right)$/)"
+                }
+              }
+            },
+            "live": {
+              "$id": {
+                ".validate": "newData.hasChildren(['category','sideA','sideB','court','slot'])",
+                "category": {
+                  ".validate": "newData.isString() && newData.val().length <= 120"
+                },
+                "sideA": {
+                  ".validate": "newData.isString() && newData.val().length <= 240"
+                },
+                "sideB": {
+                  ".validate": "newData.isString() && newData.val().length <= 240"
+                },
+                "court": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "slot": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                },
+                "$other": {
+                  ".validate": false
+                },
+                ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'super'))) || (((auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held')) && root.child('v3/guestV1130/catalog').child($tid).child('features').child('live').val() === true) && root.child('v3/tournaments').child($tid).child('results').child($id).child('mode').val() === 'live' && root.child('v3/tournaments').child($tid).child('fixtures').child($id).exists())"
+              }
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "tournaments": {
+        ".read": "(auth != null && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3').child('access').child(auth.uid).child('active').val() === true && root.child('v3').child('access').child(auth.uid).child('role').val() === 'super')))",
+        ".write": "(auth != null && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3').child('access').child(auth.uid).child('active').val() === true && root.child('v3').child('access').child(auth.uid).child('role').val() === 'super')))",
+        "$tid": {
+          ".read": "((auth != null && auth.token.firebase.sign_in_provider !== 'anonymous') && (auth != null && ((auth != null && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3').child('access').child(auth.uid).child('active').val() === true && root.child('v3').child('access').child(auth.uid).child('role').val() === 'super'))) || root.child('v3').child('publicTournaments').child($tid).child('visible').val() === true || (root.child('v3').child('access').child(auth.uid).child('active').val() === true && (root.child('v3').child('tournamentAccess').child(auth.uid).child($tid).child('view').val() === true || root.child('v3').child('tournamentAccess').child(auth.uid).child($tid).child('edit').val() === true))))) || ((((auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held') && root.child('v3/access').child(auth.uid).child('scopeOnly').val() !== true) && (root.child('v3/access').child(auth.uid).child('active').val() !== true || root.child('v3/access').child(auth.uid).child('role').val() === 'viewer')) && root.child('v3/quickVisibilityV1130/viewer').child($tid).val() === true) || (((auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held') && root.child('v3/access').child(auth.uid).child('scopeOnly').val() !== true) && (root.child('v3/access').child(auth.uid).child('active').val() === true && (root.child('v3/access').child(auth.uid).child('role').val() === 'umpire' || root.child('v3/access').child(auth.uid).child('role').val() === 'scorer'))) && root.child('v3/quickVisibilityV1130/umpire').child($tid).val() === true) || (((auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held') && root.child('v3/access').child(auth.uid).child('scopeOnly').val() !== true) && (root.child('v3/access').child(auth.uid).child('active').val() === true && root.child('v3/access').child(auth.uid).child('role').val() === 'admin')) && root.child('v3/quickVisibilityV1130/admin').child($tid).val() === true))",
+          "results": {
+            "$matchId": {
+              "mode": {
+                ".read": "(((auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held')) && root.child('v3/guestV1130/catalog').child($tid).child('features').child('live').val() === true) && root.child('v3/guestV1130/content').child($tid).child('liveIds').child($matchId).val() === true && root.child('v3/tournaments').child($tid).child('fixtures').child($matchId).exists())"
+              },
+              "a": {
+                ".read": "((((auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held')) && root.child('v3/guestV1130/catalog').child($tid).child('features').child('live').val() === true) && root.child('v3/guestV1130/content').child($tid).child('liveIds').child($matchId).val() === true && root.child('v3/tournaments').child($tid).child('fixtures').child($matchId).exists()) && root.child('v3/tournaments').child($tid).child('results').child($matchId).child('mode').val() === 'live')"
+              },
+              "b": {
+                ".read": "((((auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('v3/appControl/mode').val() === 'normal' && !(root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'revoked' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'dismissed' || root.child('v3/access').child(auth.uid).child('mbaStatus').val() === 'held')) && root.child('v3/guestV1130/catalog').child($tid).child('features').child('live').val() === true) && root.child('v3/guestV1130/content').child($tid).child('liveIds').child($matchId).val() === true && root.child('v3/tournaments').child($tid).child('fixtures').child($matchId).exists()) && root.child('v3/tournaments').child($tid).child('results').child($matchId).child('mode').val() === 'live')"
+              },
+              ".write": "((auth != null && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3').child('access').child(auth.uid).child('active').val() === true && root.child('v3').child('access').child(auth.uid).child('role').val() === 'super'))) || (auth != null && root.child('v3').child('access').child(auth.uid).child('active').val() === true && root.child('v3').child('access').child(auth.uid).child('role').val() !== 'viewer' && root.child('v3').child('access').child(auth.uid).child('permissions').child('scoresWrite').val() === true && root.child('v3').child('tournamentAccess').child(auth.uid).child($tid).child('edit').val() === true && root.child('v3').child('tournaments').child($tid).child('fixtures').child($matchId).exists() && (!root.child('v3').child('tournaments').child($tid).child('fixtures').child($matchId).child('umpireUid').exists() || root.child('v3').child('tournaments').child($tid).child('fixtures').child($matchId).child('umpireUid').val() === auth.uid) && ((!data.exists() && newData.exists() && (newData.child('mode').val() !== 'live' || newData.child('editorUid').val() === auth.uid)) || (data.child('mode').val() === 'live' && newData.exists() && ((newData.child('mode').val() === 'live' && newData.child('editorUid').val() === auth.uid && (data.child('editorUid').val() === auth.uid)) || (newData.child('mode').val() !== 'live' && data.child('editorUid').val() === auth.uid && newData.child('a').val() === data.child('a').val() && newData.child('b').val() === data.child('b').val() && !newData.child('mode').exists()))) || (data.exists() && data.child('mode').val() !== 'live' && newData.exists() && newData.child('mode').val() !== 'live' && root.child('v3').child('access').child(auth.uid).child('permissions').child('umpireEdit').val() === true) || (data.exists() && !newData.exists() && root.child('v3').child('access').child(auth.uid).child('permissions').child('umpireDelete').val() === true && (data.child('mode').val() !== 'live' || data.child('editorUid').val() === auth.uid))))) && (newData.child('mode').val() !== 'live' || (auth != null && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3').child('access').child(auth.uid).child('active').val() === true && root.child('v3').child('access').child(auth.uid).child('role').val() === 'super'))) || ((newData.child('a').isNumber() && newData.child('a').val() >= 0 && newData.child('a').val() % 1 === 0 && newData.child('b').isNumber() && newData.child('b').val() >= 0 && newData.child('b').val() % 1 === 0 && newData.child('undoA').isBoolean() && newData.child('undoB').isBoolean() && (newData.child('a').val() > 0 || newData.child('undoA').val() === false) && (newData.child('b').val() > 0 || newData.child('undoB').val() === false)) && ((!data.exists() && ((newData.child('a').val() === 0 && newData.child('b').val() === 0 && (newData.child('undoA').val() === false && newData.child('undoB').val() === false)) || (newData.child('b').val() === 0 && newData.child('a').val() > 0 && (newData.child('a').val() === 1 || root.child('v3').child('access').child(auth.uid).child('permissions').child('umpireJump').val() === true) && (newData.child('undoA').val() === true && newData.child('undoB').val() === false)) || (newData.child('a').val() === 0 && newData.child('b').val() > 0 && (newData.child('b').val() === 1 || root.child('v3').child('access').child(auth.uid).child('permissions').child('umpireJump').val() === true) && (newData.child('undoA').val() === false && newData.child('undoB').val() === true)))) || (data.child('mode').val() === 'live' && ((newData.child('a').val() === data.child('a').val() && newData.child('b').val() === data.child('b').val() && newData.child('undoA').val() === (data.child('undoA').exists() ? data.child('undoA').val() === true : (data.child('undoAvailable').val() === true && data.child('lastSide').val() === 'a')) && newData.child('undoB').val() === (data.child('undoB').exists() ? data.child('undoB').val() === true : (data.child('undoAvailable').val() === true && data.child('lastSide').val() === 'b'))) || (newData.child('b').val() === data.child('b').val() && newData.child('a').val() > data.child('a').val() && (newData.child('a').val() === data.child('a').val() + 1 || root.child('v3').child('access').child(auth.uid).child('permissions').child('umpireJump').val() === true) && newData.child('undoA').val() === true && newData.child('undoB').val() === (data.child('undoB').exists() ? data.child('undoB').val() === true : (data.child('undoAvailable').val() === true && data.child('lastSide').val() === 'b'))) || (newData.child('b').val() === data.child('b').val() && newData.child('a').val() === data.child('a').val() - 1 && (root.child('v3').child('access').child(auth.uid).child('permissions').child('umpireMultiUndo').val() === true || (data.child('undoA').exists() ? data.child('undoA').val() === true : (data.child('undoAvailable').val() === true && data.child('lastSide').val() === 'a'))) && newData.child('undoA').val() === false && newData.child('undoB').val() === (data.child('undoB').exists() ? data.child('undoB').val() === true : (data.child('undoAvailable').val() === true && data.child('lastSide').val() === 'b'))) || (newData.child('a').val() === data.child('a').val() && newData.child('b').val() > data.child('b').val() && (newData.child('b').val() === data.child('b').val() + 1 || root.child('v3').child('access').child(auth.uid).child('permissions').child('umpireJump').val() === true) && newData.child('undoB').val() === true && newData.child('undoA').val() === (data.child('undoA').exists() ? data.child('undoA').val() === true : (data.child('undoAvailable').val() === true && data.child('lastSide').val() === 'a'))) || (newData.child('a').val() === data.child('a').val() && newData.child('b').val() === data.child('b').val() - 1 && (root.child('v3').child('access').child(auth.uid).child('permissions').child('umpireMultiUndo').val() === true || (data.child('undoB').exists() ? data.child('undoB').val() === true : (data.child('undoAvailable').val() === true && data.child('lastSide').val() === 'b'))) && newData.child('undoB').val() === false && newData.child('undoA').val() === (data.child('undoA').exists() ? data.child('undoA').val() === true : (data.child('undoAvailable').val() === true && data.child('lastSide').val() === 'a'))))))))",
+              ".validate": "((newData.child('mode').val() === 'winner' && (newData.child('winner').val() === 'a' || newData.child('winner').val() === 'b')) || (newData.hasChildren(['a','b']) && newData.child('a').isNumber() && newData.child('b').isNumber() && newData.child('a').val() >= 0 && newData.child('b').val() >= 0 && (!newData.child('mode').exists() || (newData.child('mode').val() === 'live' && newData.child('editorUid').isString() && newData.child('updatedAt').isNumber() && newData.child('updatedAt').val() <= now + 60000))))"
+            }
+          }
+        }
+      },
+      "scoringTimingV1185": {
+        ".read": "(auth != null && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3').child('access').child(auth.uid).child('active').val() === true && root.child('v3').child('access').child(auth.uid).child('role').val() === 'super')))"
+      },
+      "access": {
+        ".read": "(auth != null && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3').child('access').child(auth.uid).child('active').val() === true && root.child('v3').child('access').child(auth.uid).child('role').val() === 'super')))",
+        ".write": "(auth != null && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3').child('access').child(auth.uid).child('active').val() === true && root.child('v3').child('access').child(auth.uid).child('role').val() === 'super')))",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".validate": "(newData.hasChildren(['role','active']) && (newData.child('role').val() !== 'viewer' || (newData.child('permissions').child('paymentsRead').val() !== true && newData.child('permissions').child('paymentsWrite').val() !== true && newData.child('permissions').child('financeRead').val() !== true && newData.child('permissions').child('financeWrite').val() !== true && newData.child('permissions').child('feesWrite').val() !== true && newData.child('permissions').child('financeDashboardRead').val() !== true)) && (newData.child('permissions').child('paymentsRead').val() !== true || newData.child('permissions').child('financeRead').val() !== true || newData.child('permissions').child('financeDashboardRead').val() === true) && (newData.child('role').val() !== 'viewer' || newData.child('permissions').child('mobileRead').val() !== true) && (!newData.child('permissions').child('mobileRead').exists() || newData.child('permissions').child('mobileRead').isBoolean()) && (!newData.child('permissions').child('umpireJump').exists() || newData.child('permissions').child('umpireJump').isBoolean()) && (!newData.child('permissions').child('umpireMultiUndo').exists() || newData.child('permissions').child('umpireMultiUndo').isBoolean()))"
+        }
+      },
+      "tournamentAccess": {
+        ".read": "(auth != null && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3').child('access').child(auth.uid).child('active').val() === true && root.child('v3').child('access').child(auth.uid).child('role').val() === 'super')))",
+        ".write": "(auth != null && ((root.child('admins').child(auth.uid).child('active').val() === true && root.child('admins').child(auth.uid).child('role').val() === 'super') || (root.child('v3').child('access').child(auth.uid).child('active').val() === true && root.child('v3').child('access').child(auth.uid).child('role').val() === 'super')))",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$tid": {
+            ".validate": "newData.hasChildren(['view','edit']) && newData.child('view').isBoolean() && newData.child('edit').isBoolean() && (newData.child('edit').val() === false || newData.child('view').val() === true)"
+          }
+        }
+      }
+    }
+  }
+}

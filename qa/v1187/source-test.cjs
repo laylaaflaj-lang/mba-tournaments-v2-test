@@ -1,0 +1,10 @@
+const a=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const s=fs.readFileSync('frontend.js','utf8'),helpers=s.slice(s.indexOf('function mba1187WorkspaceList'),s.indexOf('function mba1187AccountStamp')),cols=s.slice(s.indexOf('function mba1187GridCols'),s.indexOf('function mba1187ScoreLayout'));
+const five={id:'five',settings:{eventStatus:'completed'}},six={id:'six',settings:{eventStatus:'active'}},all=[five,six],ctx={all,archived:t=>t.settings.eventStatus==='completed',scopes:{five:{view:true,edit:true},six:{view:true,edit:false}}};vm.createContext(ctx);vm.runInContext(helpers+cols,ctx);
+const r=x=>JSON.stringify(vm.runInContext(x,ctx));
+a.equal(r('mba1187WorkspaceList(all,false,archived).map(t=>t.id)'),'["six"]');
+a.equal(r('mba1187WorkspacePool(mba1187WorkspaceList(all,false,archived),scopes,true,false).map(t=>t.id)'),'["six"]');
+a.equal(r('mba1187WorkspaceList([all[0]],false,archived)'), '[]');
+a.equal(r('mba1187WorkspaceList(all,true,archived).map(t=>t.id)'),'["five","six"]');
+a.equal(r('mba1187GridCols(21)'), '7');a.equal(r('mba1187GridCols(30)'), '6');a.equal(r('mba1187GridCols(31)'), '7');
+console.log('PASS: active signed-only selection, archived-only no active workspace, owner archive retained, score grid columns.');
