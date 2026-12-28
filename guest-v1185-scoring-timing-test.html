@@ -114,8 +114,8 @@ event.addEventListener('change',()=>{mba1166GuestPendingGallery=false;select();m
 document.addEventListener('visibilitychange',()=>void pulse());setInterval(()=>{void pulse();paintFeatures();},30000);
 function tick(){document.getElementById('clock').textContent='◷ '+new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date())+' IST';}tick();setInterval(tick,1000);
 window.addEventListener('pagehide',()=>{if(connected&&presencePath)void set(ref(db,presencePath+'/sessions/'+sid),null).catch(()=>{});});
-onAuthStateChanged(auth,async u=>{if(exiting)return;if(u&&!u.isAnonymous){location.replace('./?live=1');return;}if(u){start(u);return;}if(!attempted){attempted=true;try{await signInAnonymously(auth);}catch(e){msg.textContent='Guest access is not enabled or is temporarily unavailable. Sign in or try again later.';}}});
-document.getElementById('exit').onclick=async()=>{exiting=true;if(connected&&presencePath)try{await set(ref(db,presencePath+'/sessions/'+sid),null);}catch{}stop();if(auth.currentUser?.isAnonymous)await signOut(auth);location.replace('./');};
+onAuthStateChanged(auth,async u=>{if(exiting)return;if(u&&!u.isAnonymous){location.replace('./v1185-scoring-timing-test.html?live=1');return;}if(u){start(u);return;}if(!attempted){attempted=true;try{await signInAnonymously(auth);}catch(e){msg.textContent='Guest access is not enabled or is temporarily unavailable. Sign in or try again later.';}}});
+document.getElementById('exit').onclick=async()=>{exiting=true;if(connected&&presencePath)try{await set(ref(db,presencePath+'/sessions/'+sid),null);}catch{}stop();if(auth.currentUser?.isAnonymous)await signOut(auth);location.replace('./v1185-scoring-timing-test.html');};
 document.getElementById('guest-support').addEventListener('click',e=>{e.preventDefault();document.getElementById('exit').click();});
 /* Share snapshots contain only the active, currently authorized public view. */
 const dialog=document.getElementById('share-dialog'),preview=document.getElementById('share-preview'),shareMessage=document.getElementById('share-message');
